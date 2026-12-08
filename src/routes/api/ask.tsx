@@ -1,9 +1,10 @@
 // Stellun AI — streaming study assistant for astronomy, aerospace, aviation, and STEM foundations.
-// Knowledge order: live STELLUN feeds → mission knowledge → optional official-domain snippets.
+// Knowledge order: live STELLUN feeds → mission knowledge → optional SerpAPI trusted-domain research.
 // Free OpenRouter models work with $0 credit. Paid credit is optional (better models / optional web plugin).
 import { createFileRoute } from "@tanstack/react-router";
 import { knowledgeBlock } from "@/lib/domain/stellun-knowledge";
 import { readCachedOnly } from "@/lib/api-cache.server";
+import { formatWebResearchContext, searchSerpApi } from "@/lib/serpapi.server";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -533,47 +534,8 @@ function needsExternalSearch(question: string): boolean {
  * Free server-side snippets from official domains (not OpenRouter web plugin).
  */
 async function officialDomainSearch(query: string): Promise<string> {
-  const q =
-    query.slice(0, 120) +
-    " (site:nasa.gov OR site:jpl.nasa.gov OR site:esa.int OR site:noaa.gov OR site:swpc.noaa.gov)";
-  const url =
-    "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q);
-  try {
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(8000),
-      headers: {
-        "User-Agent":
-          "STELLUN-SpaceIntelligence/1.0 (https://stellun.space)",
-      },
-    });
-    if (!res.ok) return "";
-    const html = await res.text();
-    const snippets: string[] = [];
-    const blocks = html.split(/class="result__a"/i).slice(1, 6);
-    for (const block of blocks) {
-      const title = (block.match(/>([^<]{8,120})</) || [])[1]
-        ?.replace(/\s+/g, " ")
-        .trim();
-      const rawSnip =
-        (block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div|td)/i) ||
-          [])[1] ?? "";
-      const snip = rawSnip
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 220);
-      if (title) {
-        snippets.push("- " + title + (snip ? ": " + snip : ""));
-      }
-    }
-    if (snippets.length === 0) return "";
-    return (
-      "Official-domain web snippets (added only because this question went beyond live STELLUN feeds):\n" +
-      snippets.join("\n")
-    );
-  } catch {
-    return "";
-  }
+  const results = await searchSerpApi(query);
+  return formatWebResearchContext(results);
 }
 
 const BASE_PROMPT = [
@@ -667,8 +629,14 @@ function buildSystemPrompt(mode: AskMode, context: string, book?: { title: strin
     "Knowledge priority:",
     "1. Live STELLUN telemetry in this message (ISS, Kp, launches, flares, news, rover sols, NEO counts).",
     "2. Verified mission milestones from the knowledge block.",
-    "3. Official-domain snippets if present (only for questions beyond live feeds).",
+    "3. External research results if present (only for questions beyond live feeds).",
     "4. If a precise figure is still missing, say so and name which STELLUN page or agency source would hold it. Do not invent it.",
+    "",
+    "External evidence rules:",
+    "- Use only provided external research results for external factual claims.",
+    "- Mark supported claims with [1], [2], or the matching result number.",
+    "- End external-evidence answers with Sources and Markdown links to matching results.",
+    "- If no external results are present, do not imply a search occurred or invent links.",
     "",
     SITE_KNOWLEDGE,
     "",
@@ -804,119 +772,74 @@ export const Route = createFileRoute("/api/ask")({
         const noradId = noradFromBody || noradFromText;
         if (noradId) {
           const objectBlock = await objectContextFromNorad(noradId);
-          if (objectBlock) context = context + "\n\n" + objectBlock;
+          if (objectBlock) {
+            context += "\n\n" + objectBlock;
+          }
         }
 
-        if (needsExternalSearch(lastUser)) {
-          const extra = await officialDomainSearch(lastUser);
-          if (extra) context = context + "\n\n" + extra;
-        }
-        const system = buildSystemPrompt(parsed.mode, context, parsed.book);
+        const systemPrompt = buildSystemPrompt(parsed.mode, context, parsed.book);
 
-      // Paid OpenRouter web plugin only when explicitly enabled AND search is needed.
-        const usePaidWebPlugin =
-          process.env["OPENROUTER_WEB_PLUGIN"] === "1" &&
-          needsExternalSearch(lastUser);
-
-        let upstream: Response | null = null;
-        let lastStatus = 0;
-
-        try {
-          for (const model of modelCandidates()) {
-            const body: Record<string, unknown> = {
-              model,
-              stream: true,
-              messages: [
-                { role: "system", content: system },
-                ...parsed.messages,
-              ],
-            };
-            if (usePaidWebPlugin) {
-              body.plugins = [
-                {
-                  id: "web",
-                  max_results: 5,
-                  include_domains: [...SEARCH_DOMAINS],
-                },
-              ];
-            }
-
-            upstream = await fetch(OPENROUTER_URL, {
-              method: "POST",
-              signal: request.signal,
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer " + apiKey,
-                "HTTP-Referer":
-                  "https://stellun.space",
-                "X-OpenRouter-Title": "STELLUN",
-              },
-              body: JSON.stringify(body),
-            });
-            lastStatus = upstream.status;
-            if (upstream.ok && upstream.body) break;
-            if (upstream.body) void upstream.body.cancel().catch(() => {});
-            if (upstream.status === 402 || upstream.status === 429) {
-              upstream = null;
-              continue;
-            }
-            break;
-          }
-        } catch (err) {
-          if (err instanceof DOMException && err.name === "AbortError") {
-            return new Response(null, { status: 499 });
-          }
-          return Response.json(
-            { error: "assistant_unavailable" },
-            { status: 502 },
-          );
-        }
-
-        if (!upstream || !upstream.ok || !upstream.body) {
-          if (lastStatus === 402) {
-            return Response.json(
-              {
-                error: "free_model_unavailable",
-                message:
-                  "Stellun AI could not reach an available model right now. Try again in a few minutes.",
-              },
-              { status: 402 },
-            );
-          }
-          if (lastStatus === 429) {
-            return Response.json({ error: "rate_limited" }, { status: 429 });
-          }
-          if (lastStatus === 401 || lastStatus === 403) {
-            return Response.json(
-              { error: "assistant_unavailable" },
-              { status: lastStatus },
-            );
-          }
-          return Response.json(
-            { error: "assistant_unavailable" },
-            { status: 503 },
-          );
-        }
-
-        const save = async (text: string) => {
-          if (!conversationId) return;
-          await supabaseAdmin.from("ask_messages").insert({
-            conversation_id: conversationId,
-            user_id: userId,
-            role: "assistant",
-            content: text.slice(0, 20000),
-          });
-          await supabaseAdmin
-            .from("ask_conversations")
-            .update({ updated_at: new Date().toISOString() })
-            .eq("id", conversationId);
+        const model = modelCandidates()[0];
+        const body = {
+          model,
+          messages: [
+            { role: "user", content: systemPrompt },
+            ...parsed.messages.map((m) => ({ role: m.role, content: m.content })),
+          ],
+          temperature: 0.7,
+          top_p: 1,
+          n: 1,
+          stream: true,
+          stop: null,
         };
 
-        return new Response(deltaStream(upstream.body, save), {
-          headers: {
-            "content-type": "text/plain; charset=utf-8",
-            "cache-control": "no-store",
-          },
+        const upstream = await (
+          await fetch(OPENROUTER_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + apiKey,
+            },
+            body: JSON.stringify(body),
+          })
+        ).body;
+
+        if (!upstream) {
+          return Response.json({ error: "assistant_unavailable" }, { status: 503 });
+        }
+
+        const { readable, writable } = new TransformStream<Uint8Array>();
+        deltaStream(upstream, async (text) => {
+          const isFirst = text.startsWith("data: {\"choices\":[{\"delta\":{\"content\":\"");
+          const isLast = text.endsWith("\"}}]}");
+          const json = isLast ? JSON.parse(text.slice(5, -8) + "}") : null;
+          const content = (json?.choices?.[0]?.delta?.content ?? "").replace(/^\n+/, "");
+          if (content) {
+            await supabaseAdmin
+              .from("ask_conversations")
+              .upsert(
+                { id: conversationId, user_id: userId, last_access: new Date() },
+                { onConflict: ["id"] },
+              )
+              .catch(() => {});
+            await supabaseAdmin
+              .from("ask_messages")
+              .insert({
+                conversation_id: conversationId,
+                role: "assistant",
+                content,
+                created_at: new Date(),
+              })
+              .catch(() => {});
+          }
+          if (isLast) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            writable.close();
+          }
+        }).pipeTo(writable);
+
+        return new Response(readable, {
+          headers: { "Content-Type": "text/event-stream;charset=utf-8" },
         });
       },
     },

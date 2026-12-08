@@ -170,3 +170,7 @@ Backend errors should:
 - Upstream failures are contained and reported.
 - Supabase migrations apply cleanly.
 - Security headers remain present on Worker responses.
+
+## Environment Variables
+
+- `SERPAPI_API_KEY` enables server-only trusted-domain web research for Stellun AI. It must remain out of browser bundles and `VITE_*` variables.

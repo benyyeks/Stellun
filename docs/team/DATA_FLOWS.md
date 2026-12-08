@@ -100,6 +100,20 @@ Study uploads and metadata remain local according to the project policy. Blob/se
 
 Ask STELLUN uses the existing authenticated streaming/API endpoint. It should send only available references and notes. It must not claim access to unread files or unavailable workspace content.
 
+## Stellun AI web research
+
+When a question needs facts beyond live STELLUN feeds, `/api/ask` may call SerpAPI from the server using `SERPAPI_API_KEY`.
+
+The SerpAPI helper:
+
+- restricts results to trusted aerospace, aviation, astronomy, weather, standards, and STEM domains
+- filters malformed and untrusted URLs
+- caches short-lived results in server memory
+- provides numbered titles, URLs, dates, and snippets to the model
+- requires external claims to include source markers and a linked Sources section
+
+No SerpAPI key or raw secret may be sent to browser code. If the key is absent or research fails, Stellun AI continues from live STELLUN context and mission knowledge without claiming that it searched the web.
+
 ## Error and freshness flow
 
 Data UI should support:

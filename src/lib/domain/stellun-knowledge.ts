@@ -6,7 +6,7 @@
 // This file does not auto-update; liveContext() does. Refresh VERIFIED_ON and
 // the lines below only when a major milestone changes.
 
-export const VERIFIED_ON = "7 October 2026";
+export const VERIFIED_ON = "8 December 2026";
 
 export const MISSION_BRIEF: readonly string[] = [
   // -------------------- NASA / US exploration --------------------

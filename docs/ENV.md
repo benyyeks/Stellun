@@ -20,6 +20,7 @@ Do not commit values. Set them on Cloudflare (app) and GitHub Actions (cron).
 | OpenRouter / AI provider keys | Ask STELLUN / plan generation |
 | Resend or mail provider | Auth email / feedback if configured |
 | Launch Library token | Only if used server-side after rate-limit recovery |
+| `SERPAPI_API_KEY` | Server-only SerpAPI key used for trusted-domain web research from Stellun AI; never expose in a `VITE_*` variable |
 
 ## GitHub Actions
 

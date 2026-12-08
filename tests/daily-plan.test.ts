@@ -3,15 +3,15 @@
  * Run from the repo root:
  *   npx esbuild tests/daily-plan.test.ts --bundle --platform=node --format=esm --outfile=/tmp/daily-plan-test.mjs && node /tmp/daily-plan-test.mjs
  */
-import { GLOSSARY, CATEGORY_TRACK } from "../src/lib/glossary";
-import { mixFor, homeworkDueSoon, weekStart, rng } from "../src/lib/plan/rhythm";
-import { parseRequest } from "../src/lib/plan/request";
-import { servePlan } from "../src/lib/plan/service";
-import { servePool, submitSet, explainAttempt, toPublic } from "../src/lib/plan/quiz";
-import { buildPack, categoryStats, mixOn, nextQuizDate, weakCategories } from "../src/lib/plan/shared";
-import { distractorsFor, modelQuiz, type ItemContext } from "../src/lib/plan/validate";
-import type { DailyStore, AttemptRow, AttemptResult, Explanation } from "../src/lib/plan/store";
-import type { DailyPlan, PackTerm, PlanContext, PlanRequest, QuizItem } from "../src/lib/plan/types";
+import { GLOSSARY, CATEGORY_TRACK } from "../src/lib/data/glossary";
+import { mixFor, homeworkDueSoon, weekStart, rng } from "../src/lib/academy/plan/rhythm";
+import { parseRequest } from "../src/lib/academy/plan/request";
+import { servePlan } from "../src/lib/academy/plan/service";
+import { servePool, submitSet, explainAttempt, toPublic } from "../src/lib/academy/plan/quiz";
+import { buildPack, categoryStats, mixOn, nextQuizDate, weakCategories } from "../src/lib/academy/plan/shared";
+import { distractorsFor, modelQuiz, type ItemContext } from "../src/lib/academy/plan/validate";
+import type { DailyStore, AttemptRow, AttemptResult, Explanation } from "../src/lib/academy/plan/store";
+import type { DailyPlan, PackTerm, PlanContext, PlanRequest, QuizItem } from "../src/lib/academy/plan/types";
 
 let failures = 0;
 let passes = 0;

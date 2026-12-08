@@ -1,29 +1,27 @@
 # Architecture
 
 ```text
-[Browser] -> Cloudflare Worker (TanStack Start SSR + API routes)
-                |-- reads/writes --> Supabase (Postgres, Auth, Storage)
-                |-- server functions --> upstream APIs only on server
-[GitHub Actions] --POST /api/public/refresh?slot=...--> Worker (secret header)
+[Browser]
+    -> Cloudflare Worker (TanStack Start SSR + API)
+         |-- Supabase (Postgres, Auth, Storage)
+         |-- server functions -> upstream APIs (server only)
+
+[GitHub Actions]
+    --POST /api/public/refresh?slot=...--> Worker (secret header)
 ```
 
-## App entry
+## Entry points
 
-- Routes: `src/routes/` (file-based).
-- Root layout: `src/routes/__root.tsx`.
-- Server: `src/server.ts` / `src/start.ts` as configured in Vite.
+- Routes: `src/routes/` (file-based; includes `routes/__root.tsx`)
+- Server wrapper: `src/server.ts`
+- Start middleware: `src/start.ts`
+- Styles: `src/styles.css` (single file; academy CSS merged in)
 
-## Server boundary
+## Boundaries
 
-- Files under `src/lib/server/` and `*.server.ts` must not be imported from pure client components without a server-fn boundary.
-- Use TanStack `createServerFn` patterns already present in admin and data modules.
+- `src/lib/server/` and `*.server.ts` must not be imported from pure client components without a server-fn boundary.
+- Feed upstream calls stay on the server. UI uses Supabase / server functions.
 
 ## Caching
 
-- Feed payloads: Supabase cache / dedicated tables (see feed registry).
-- UI should prefer stored data over live upstream calls.
-
-## Frontend
-
-- React components by domain under `src/components/`.
-- Global CSS: `src/styles.css` (design tokens, glass, page sections).
+Feed payloads live in Supabase cache tables / dedicated tables. Prefer stored data over live upstream calls in the UI.

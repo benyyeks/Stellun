@@ -1,88 +1,42 @@
 # STELLUN — Team handover
 
-For frontend and backend engineers joining the project.
+## What you are inheriting
 
-## 1. What you are inheriting
+Production app on **stellun.space** (Cloudflare Workers + Supabase). This repo is a **structural cleanup** of Stellun-explorer: same behavior, clearer folders, dead duplicates removed.
 
-A working production app on **stellun.space** (Cloudflare Workers + Supabase). This repository is a **structural cleanup** of the previous `Stellun-explorer` tree: same behavior, clearer folders, dead files removed. Prefer **moving code** over rewrites unless a bug requires a change.
+## Environment
 
-## 2. Environment variables
+See `docs/ENV.md`. Secrets live on the Cloudflare project; GitHub Actions secrets must be set on **this** repo.
 
-See `docs/ENV.md`. Summary:
+## Feeds
 
-- **Cloudflare project:** server secrets and `VITE_*` build-time public vars.
-- **GitHub Actions:** `STELLUN_CRON_SECRET`, `STELLUN_SITE_URL` (and any job-specific secrets).
-- Never put third-party API keys in client bundles. Supabase anon/publishable key is RLS-protected and is the main browser exception.
+See `docs/FEEDS.md`. Writers: cron + admin. Readers: UI via Supabase / server functions.
 
-## 3. Feed ownership
+## Auth
 
-See `docs/FEEDS.md`. Rules of thumb:
+See `docs/AUTH.md`. Public explorers vs gated academy/ask/admin.
 
-- **Writers:** GitHub cron and admin refresh (server only).
-- **Readers:** UI via Supabase / server functions.
-- **ISS** has its own high-frequency job; heavy catalogs are slower slots.
-- Green in admin means the job finished; still verify `finished_at` / payload freshness.
+## Known debt
 
-## 4. Auth and routes
+- Some TanStack `inputValidator` may need renaming to `validator`.
+- `src/styles.css` is large; academy block is already merged at the bottom. Prefer prefixes.
+- Dual history: prefer `supabase/migrations` as the live DB story unless the team standardizes otherwise.
+- Legacy names (Orbitex, Lovable) may appear in old comments; ignore or delete when touched.
 
-- Public: home, launches, tracker (browse), sky, weather, flow, about, privacy, terms, auth.
-- Authenticated (`src/routes/_authenticated/`): academy, ask, settings, admin, research.
-- Admin requires the admin role in Supabase (`user_roles` / equivalent). Do not weaken RLS to “make it work.”
-
-## 5. RLS
-
-Before changing tables, read policies in Supabase. Typical pattern:
-
-- `anon` / `authenticated`: limited SELECT or INSERT (e.g. feedback).
-- `service_role`: server-side writes for feeds and catalogs.
-
-Document policy changes in the PR.
-
-## 6. Known debt
-
-- Some TanStack `inputValidator` usages may need `validator` renames.
-- `src/styles.css` is large; section comments mark domains (`flow-`, `academy-`). Prefer prefixes over new global selectors.
-- Large static modules live under `src/lib/data/` (glossary, essays). Prefer data edits there, not in route files.
-- Dual history: `drizzle/` and `supabase/migrations` — treat **Supabase migrations** as the live DB story unless the team standardizes otherwise.
-- Legacy names (Orbitex, Lovable, Netlify) may appear in old comments; ignore or delete when touched.
-
-## 7. Tests and CI
-
-- `bun run build` must pass before merge.
-- `bun run lint` when available.
-- Automated feed tests are thin; smoke-test critical paths after deploy (home, login, tracker, launches, admin refresh, flow plot).
-
-## 8. Security baseline
+## Security baseline
 
 - No upstream space API keys in client code.
-- Cron endpoints require the shared secret header.
+- Cron endpoints require the shared secret.
 - Admin routes check role server-side.
-- Do not log secrets or full auth tokens.
 
-## 9. Public vs gated (product)
+## How to ship
 
-| Public | Behind sign-in |
-|--------|----------------|
-| Live explorers (tracker, launches, sky, flow) | Academy progress, workspaces |
-| Marketing / about / legal | Ask STELLUN history |
-| | Settings, admin |
-
-## 10. Assets
-
-- Logos / wordmarks under `src/assets/` and `public/` as used by the header.
-- OG image for link previews must stay valid for `stellun.space`.
-
-## 11. Decision log (do not relitigate without data)
-
-- **LL2 / Launch Library:** refresh from GitHub Actions into Supabase; avoid Worker IP bans from browser-like traffic patterns.
-- **ISS:** separate frequent refresh; display from stored telemetry + propagation where applicable.
-- **Flow lab:** educational vortex-panel + integral boundary layer; not full CFD. Stall is a soft model.
-- **Restructure (2026-12):** folders under `src/lib/{server,client,domain,academy,data,flow,pdf}`; see `docs/PATH_MAP.md`.
-
-## 12. How to ship a feature
-
-1. Put UI in `src/components/<area>/` and a thin route in `src/routes/`.
-2. Server-only code in `src/lib/server/` (or `academy/plan/*.server.ts`).
-3. Match existing glass / accent tokens in `styles.css`.
-4. If you touch feeds, update `docs/FEEDS.md` and admin diagnostics labels.
+1. UI in `src/components/<area>/`, thin route in `src/routes/`.
+2. Server-only in `src/lib/server/` or `academy/plan/*.server.ts`.
+3. Match design tokens in `styles.css`.
+4. Update docs if feeds or env change.
 5. Preview deploy, then production.
+
+## Path map
+
+See `docs/PATH_MAP.md` for old flat `lib/` → new folders.

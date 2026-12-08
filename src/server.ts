@@ -1,7 +1,7 @@
-import "./lib/error-capture";
+import "@/lib/client/error-capture";
 
-import { consumeLastCapturedError } from "./lib/error-capture";
-import { renderErrorPage } from "./lib/error-page";
+import { consumeLastCapturedError } from "@/lib/client/error-capture";
+import { renderErrorPage } from "@/lib/client/error-page";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;

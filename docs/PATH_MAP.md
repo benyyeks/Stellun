@@ -1,62 +1,46 @@
 # Path map (restructure)
 
-Mechanical moves from the previous flat `src/lib/` layout. Behavior unchanged.
+Mechanical moves from the previous flat `src/lib/`. Behavior unchanged.
 
 ## lib/server/
 
-- admin.functions.ts
-- api-cache.server.ts
-- feed-registry.server.ts
-- feedback-mail.server.ts
-- news-refresh.server.ts
-- news.functions.ts
-- satellite-catalog.server.ts
-- shared-list.functions.ts
-- stellun-data.functions.ts
-- stellun-fetch.server.ts
-- supabase-write.ts
+admin.functions, api-cache.server, feed-registry.server, feedback-mail.server,
+news-refresh.server, news.functions, satellite-catalog.server, shared-list.functions,
+stellun-data.functions, stellun-fetch.server, supabase-write
 
 ## lib/client/
 
-- ask-history.ts
-- error-*.ts
-- export-data.ts, favorites.ts, format.ts, location.ts
-- preset-avatars.ts, profile.ts, profiles.ts
-- share-settings.ts, sim-clock.ts, storage-migrate.ts
-- tap-gesture.ts, utils.ts
+ask-history, error-*, export-data, favorites, format, location, preset-avatars,
+profile, profiles, share-settings, sim-clock, storage-migrate, tap-gesture, utils
 
 ## lib/domain/
 
-- astronomy, geometry, horizons-queries, launch-live
-- mars-*, missions, orbit-class, passes, roman
-- sat-queries, satellite, stellun-knowledge
+astronomy, geometry, horizons-queries, launch-live, mars-*, missions, orbit-class,
+passes, roman, sat-queries, satellite, stellun-knowledge
 
 ## lib/academy/
 
-- academy-*, book-*, books, daily*, homework, quiz-client
-- reader-*, study-*, workspace-*, wishlist, office-text
-- plan/* (was lib/plan)
+academy-*, book-*, books, daily*, homework, quiz-client, reader-*, study-*,
+workspace-*, wishlist, office-text, plan/* (was lib/plan)
 
 ## lib/data/
 
-- glossary.ts, glossary-extra.ts, object-essays.ts, research-library.ts
+glossary, glossary-extra, object-essays, research-library
 
-## lib/flow/ (unchanged folder)
+## lib/flow/
 
-- panel solver, smoke, plot-system, profiles, …
+Unchanged folder (panel solver, smoke, plot-system, …)
 
 ## lib/pdf/
 
-- pdf-polyfills.ts, pdf-text.ts, pdf-worker-shim.ts
+pdf-polyfills, pdf-text, pdf-worker-shim
 
-## Removed
+## Removed (unused / duplicate)
 
-- src/terms.tsx (duplicate of routes/terms.tsx)
-- src/components/flow/cp-chart.tsx (unused)
+- src/terms.tsx, src/privacy.tsx, src/__root.tsx, src/index.tsx (routes/ copies are canonical)
 - src/styles/academy.css (merged into styles.css)
 - github/workflows/ (duplicate of .github/workflows)
-- orphan *.test.js without modules
-- .lovable/ plans (if present)
+- orphan *.test.js, flow/cp-chart.tsx if unused
 
 ## Import pattern
 

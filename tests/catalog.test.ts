@@ -3,8 +3,8 @@
  * Run from the repo root:
  *   npx esbuild tests/catalog.test.ts --bundle --platform=node --format=esm --outfile=/tmp/catalog-test.mjs && node /tmp/catalog-test.mjs
  */
-import { CATALOG, coverUrl, findBook } from "../src/lib/book-catalog";
-import { WORKSPACE_TEMPLATES, templateBooks } from "../src/lib/workspace-recommendations";
+import { CATALOG, coverUrl, findBook } from "../src/lib/academy/book-catalog";
+import { WORKSPACE_TEMPLATES, templateBooks } from "../src/lib/academy/workspace-recommendations";
 
 let failures = 0;
 let passes = 0;

@@ -1,11 +1,10 @@
 # STELLUN
 
-Independent space intelligence platform for students and curious minds. Live orbital data, launches, sky conditions, academy tools, and a 2D flow lab.
+Independent learning platform for astronomy, aviation, aerospace, and STEM. Live orbital data, launches, sky conditions, academy tools, and a client-side 2D flow lab.
 
-**Site:** https://stellun.space  
-**Tagline:** See beyond the sky
+**Site:** https://stellun.space
 
-STELLUN is not affiliated with NASA, NOAA, ESA, or any agency. Numbers come from named public sources or documented calculations. When a feed is down, the UI says so.
+STELLUN is not affiliated with NASA, NOAA, ESA, or any space agency. Data comes from named public sources or documented calculations.
 
 ## Stack
 
@@ -13,9 +12,9 @@ STELLUN is not affiliated with NASA, NOAA, ESA, or any agency. Numbers come from
 |-------|------------|
 | App | TanStack Start (Vite) + React + TypeScript |
 | Deploy | Cloudflare Workers |
-| Data / Auth | Supabase (Postgres, Auth, Storage, RLS) |
-| Jobs | GitHub Actions (feed refresh, ISS, catalog, LL2 seed) |
-| Styles | Single design system in `src/styles.css` (glass, accent panel) |
+| Auth / DB | Supabase (Postgres, Auth, Storage, RLS) |
+| Jobs | GitHub Actions (feed refresh, ISS, catalog, LL2) |
+| Styles | Single design system: `src/styles.css` |
 
 ## Quick start
 
@@ -24,73 +23,53 @@ bun install
 bun run dev
 ```
 
-Copy env vars from the Cloudflare project / team vault (see `docs/ENV.md`). Never commit secrets.
-
 ```bash
-bun run build    # production build
+bun run build
 bun run lint
 ```
 
-## Repository map
+Environment variables: see `docs/ENV.md`. Never commit secrets.
+
+## Repository layout
 
 ```text
 src/
-  routes/           # Pages and API routes (TanStack file router)
-  components/       # UI by product area (academy, flow, tracker, site, …)
+  routes/           # TanStack file routes (pages + API)
+  components/       # UI by product area
   lib/
-    server/         # Server functions, feeds, cache, mail
+    server/         # Server functions, feeds, cache
     client/         # Browser hooks and helpers
-    domain/         # Satellites, missions, astronomy, mars, …
+    domain/         # Missions, satellites, astronomy
     academy/        # Study desk, plans, books, quiz
-    data/           # Large static datasets (glossary, essays)
+    data/           # Glossary, essays, research library
     flow/           # Virtual 2D wind tunnel
-    pdf/            # PDF helpers for the reader
+    pdf/            # PDF reader helpers
   integrations/     # Supabase client
-  styles.css        # Global design system
+  styles.css        # Global CSS (academy styles already merged here)
   assets/
-docs/               # Architecture, feeds, env, handover
-.github/workflows/  # Scheduled feed and catalog jobs
-supabase/           # SQL migrations
+docs/               # Architecture, feeds, env, auth, handover
+.github/workflows/  # Scheduled jobs
+supabase/           # SQL migrations (live DB story)
 public/             # Static assets
 ```
 
-## Product areas
+## Data flow
 
-| Area | Route examples | Notes |
-|------|----------------|-------|
-| Home | `/` | APOD, news, competitions, entry points |
-| Launches | `/launches` | Upcoming / past; data via Supabase + cron |
-| Orbital tracker | `/tracker` | Stations, catalogs, detail pages |
-| Sky / weather | `/sky`, `/weather` | Observing conditions |
-| Space weather | (site section) | NOAA-linked feeds |
-| Mission intelligence | `/intelligence` | Mission previews |
-| Deep space / Mars | `/deepspace`, `/mars` | Explorers and essays |
-| Academy | `/academy/*` | Auth; workspaces, study desk, practice |
-| Ask STELLUN | `/ask` | Auth; grounded assistant |
-| Flow tunnel | `/flow` | Client-side 2D aerodynamics lab |
-| Admin | `/admin` | Auth + admin role; feed diagnostics |
-
-## Data flow (short)
-
-1. **GitHub Actions** call protected refresh endpoints on a schedule (and optional manual runs).
-2. Workers write **Supabase** (cache tables / catalog / launches).
-3. The **site reads Supabase** for display. Users do not call upstream APIs like CelesTrak or LL2 from the browser.
-4. **Admin** can force a feed refresh; still server-side only.
-
-Details: `docs/FEEDS.md`, `docs/ARCHITECTURE.md`.
+1. GitHub Actions call protected refresh endpoints on a schedule.
+2. Workers write Supabase (cache / catalog / launches).
+3. The site reads Supabase for display. Browsers do not call CelesTrak or Launch Library directly.
+4. Admin can force a feed refresh (server-side only).
 
 ## Team docs
 
-- `docs/HANDOVER.md` — onboarding for frontend and backend
+- `docs/HANDOVER.md` — onboarding
 - `docs/ARCHITECTURE.md` — system shape
-- `docs/FEEDS.md` — feed inventory and refresh model
+- `docs/FEEDS.md` — feed inventory
 - `docs/ENV.md` — environment variables
-- `docs/PATH_MAP.md` — old path → new path (restructure reference)
+- `docs/AUTH.md` — public vs gated routes
+- `docs/PATH_MAP.md` — restructure path map
+- `CONTRIBUTING.md` — how to ship changes
 
 ## Deploy
 
-Production is the exising Cloudflare project pointed at this repo. Env vars stay on the Cloudflare project when you reconnect Git. GitHub Actions secrets must be set on **this** repo if jobs run here.
-
-## License / affiliation
-
-Independent educational project. Cite upstream data sources in UI where required. Not an official agency product.
+Connect this repo to the existing Cloudflare project so env vars and the domain stay. Re-add GitHub Actions secrets on this repo after the cutover.

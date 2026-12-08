@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790640665510,
+      "tag": "0000_refresh_cycle_and_admin_diagnostics",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790815084427,
+      "tag": "0001_api_quota_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790927591530,
+      "tag": "0002_ask_server_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791266056010,
+      "tag": "0003_profiles_and_avatars",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791590737122,
+      "tag": "0004_admin_inbox",
+      "breakpoints": true
+    }
+  ]
+}

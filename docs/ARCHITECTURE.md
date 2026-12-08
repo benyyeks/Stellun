@@ -15,7 +15,7 @@
 - Routes: `src/routes/` (file-based; includes `routes/__root.tsx`)
 - Server wrapper: `src/server.ts`
 - Start middleware: `src/start.ts`
-- Styles: `src/styles/index.css` imports top-level files such as `tokens.css`, `base.css`, `layout.css`, `academy.css`, `flow.css`, and `tracker.css`
+- Styles: `src/styles/index.css` imports `src/styles/layout.css`, which currently preserves the complete original cascade
 
 ## Boundaries
 
@@ -26,3 +26,7 @@
 ## Caching
 
 Feed payloads live in Supabase cache tables / dedicated tables. Prefer stored data over live upstream calls in the UI.
+
+## Team navigation
+
+Use `docs/team/README.md` for the role-specific and operational handover guides.

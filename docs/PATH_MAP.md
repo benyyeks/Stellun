@@ -36,7 +36,6 @@ pdf-polyfills, pdf-text, pdf-worker-shim
 ## Removed (unused / duplicate)
 
 - src/terms.tsx, src/privacy.tsx, src/__root.tsx, src/index.tsx (routes/ copies are canonical)
-- src/styles/academy.css (merged into styles.css)
 - github/workflows/ (duplicate of .github/workflows)
 - orphan *.test.js, flow/cp-chart.tsx if unused
 
@@ -77,4 +76,4 @@ Do not reintroduce a `src/lib/server/` directory.
 
 ## Styles
 
-All styles live in top-level files under `src/styles/`: `tokens.css`, `base.css`, `layout.css`, `shared.css`, `home.css`, `tracker.css`, `mars.css`, `roman.css`, `academy.css`, `ask.css`, and `flow.css`. `index.css` imports these area files directly. Do not recreate `src/styles.css` or CSS subfolders.
+All styles live under `src/styles/`. `index.css` imports `layout.css`, which currently preserves the exact original cascade. CSS area files may be introduced only after incremental page verification. Do not recreate `src/styles.css` or CSS subfolders prematurely.

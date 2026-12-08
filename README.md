@@ -37,15 +37,16 @@ src/
   routes/           # TanStack file routes (pages + API)
   components/       # UI by product area
   lib/
-    server/         # Server functions, feeds, cache
-    client/         # Browser hooks and helpers
+    rpc/            # createServerFn RPC modules
+    client/         # Browser helpers
     domain/         # Missions, satellites, astronomy
     academy/        # Study desk, plans, books, quiz
     data/           # Glossary, essays, research library
     flow/           # Virtual 2D wind tunnel
     pdf/            # PDF reader helpers
-  integrations/     # Supabase client
-  styles.css        # Global CSS (academy styles already merged here)
+    *.server.ts     # Server-only cache, feed, catalog, mail helpers
+  integrations/     # Supabase client and auth middleware
+  styles/           # Current global CSS entry and preserved cascade
   assets/
 docs/               # Architecture, feeds, env, auth, handover
 .github/workflows/  # Scheduled jobs
@@ -69,6 +70,10 @@ public/             # Static assets
 - `docs/AUTH.md` — public vs gated routes
 - `docs/PATH_MAP.md` — restructure path map
 - `CONTRIBUTING.md` — how to ship changes
+
+## Team documentation
+
+Start with `docs/team/README.md`. It contains the project overview, repository map, frontend/backend handovers, routing, data, database, build, testing, and change guides.
 
 ## Deploy
 

@@ -21,7 +21,7 @@ import type {
   SolverOutput,
   TunnelConditions,
 } from "./types";
-import { profilePolyline, rotatePolyline } from "@/lib/domain/geometry";
+import { profilePolyline, rotatePolyline } from "@/lib/flow/geometry";
 import { separationPressureCd, squireYoungCd } from "./boundary-layer";
 
 type Panel = {

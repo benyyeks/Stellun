@@ -11013,7 +11013,7 @@ html:has(main.ask-page) .site-footer {
 .flow-workspace {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 16px 24px;
 }
 /* Full-width blue banner for the flow lab. Breaks out of the 1200px column so it spans the screen. */
 .flow-hero {
@@ -11066,6 +11066,7 @@ html:has(main.ask-page) .site-footer {
   grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+  margin-top: 24px;
 }
 .flow-sidebar {
   display: flex;

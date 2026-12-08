@@ -50,3 +50,17 @@ import { useProfile } from "@/lib/profile";
 // after
 import { useProfile } from "@/lib/client/profile";
 ```
+
+## lib/rpc/ (createServerFn modules)
+
+TanStack Start blocks client imports of anything under `**/server/**`.
+Modules that export `createServerFn` and are called from routes/components live in `lib/rpc/`:
+
+- admin.functions.ts
+- news.functions.ts
+- shared-list.functions.ts
+- stellun-data.functions.ts
+
+True server-only modules (only used from API routes / other server code) stay in `lib/server/` with `.server.ts` names.
+
+`supabase-write.ts` is a browser helper → `lib/client/supabase-write.ts`.

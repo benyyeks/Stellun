@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { getAPOD } from "@/lib/server/stellun-data.functions";
+import { getAPOD } from "@/lib/rpc/stellun-data.functions";
 import { EmptyState } from "@/components/site/data-state";
 
 const apodQueryOptions = queryOptions({

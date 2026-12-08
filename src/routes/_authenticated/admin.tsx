@@ -20,7 +20,7 @@ import {
   type FeedHealth,
   type ManualRefreshResult,
   type SuggestionRow,
-} from "@/lib/server/admin.functions";
+} from "@/lib/rpc/admin.functions";
 import { RelativeTime } from "@/components/site/relative-time";
 
 export const Route = createFileRoute("/_authenticated/admin")({

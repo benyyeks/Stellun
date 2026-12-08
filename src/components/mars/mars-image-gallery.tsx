@@ -8,7 +8,7 @@ import {
   type DataResult,
   type MarsFrame,
   type MarsGalleryPayload,
-} from "@/lib/server/stellun-data.functions";
+} from "@/lib/rpc/stellun-data.functions";
 import {
   ACTIVE_CRAFT,
   ALL_CRAFT,

@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { getKpIndex, getSolarWind, getXrayFlux, getDONKI } from "@/lib/server/stellun-data.functions";
+import { getKpIndex, getSolarWind, getXrayFlux, getDONKI } from "@/lib/rpc/stellun-data.functions";
 import { fmtNum, safeText } from "@/lib/client/format";
 import { FreshnessBadge } from "@/components/site/freshness-badge";
 import { FeedError, EmptyState } from "@/components/site/data-state";

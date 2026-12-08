@@ -9,8 +9,8 @@ import {
   submitFeedback,
   type NewsItem,
   type CompetitionItem,
-} from "@/lib/server/news.functions";
-import { getLaunches, getNEO, getEarthWeather, getAPOD } from "@/lib/server/stellun-data.functions";
+} from "@/lib/rpc/news.functions";
+import { getLaunches, getNEO, getEarthWeather, getAPOD } from "@/lib/rpc/stellun-data.functions";
 import { timeAgo, safeText, plainText, pad2, utcDateStr } from "@/lib/client/format";
 import {
   heliocentricEcliptic,

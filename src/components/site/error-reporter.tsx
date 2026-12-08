@@ -2,7 +2,7 @@
 // admin inbox (rate-limited). Does not capture extension noise from other origins.
 import { useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { reportClientError } from "@/lib/server/admin.functions";
+import { reportClientError } from "@/lib/rpc/admin.functions";
 import { useAuth } from "@/hooks/use-auth";
 
 const WINDOW_MS = 60_000;

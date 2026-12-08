@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getLaunches } from "@/lib/server/stellun-data.functions";
+import { getLaunches } from "@/lib/rpc/stellun-data.functions";
 import { fmtNum, safeText, pad2 } from "@/lib/client/format";
 import { FreshnessBadge } from "@/components/site/freshness-badge";
 import { FeedError, EmptyState } from "@/components/site/data-state";

@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { SkeletonImage } from "@/components/site/skeleton-image";
 import { PageHeroSkeleton } from "@/components/site/page-skeleton";
 import { BOOK_TOPICS, bookById, bookCoverUrl, type Book } from "@/lib/academy/books";
-import { getSharedList, type SharedListView } from "@/lib/server/shared-list.functions";
+import { getSharedList, type SharedListView } from "@/lib/rpc/shared-list.functions";
 
 export const Route = createFileRoute("/list/$shareId")({
   loader: async ({ params }): Promise<SharedListView> => {

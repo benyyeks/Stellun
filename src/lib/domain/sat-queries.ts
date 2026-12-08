@@ -8,7 +8,7 @@ import {
   getSatellitesSSO,
   getSatnogsSatellite,
   getSatnogsTransmitters,
-} from "@/lib/server/stellun-data.functions";
+} from "@/lib/rpc/stellun-data.functions";
 
 export type SatGroup =
   | "stations"

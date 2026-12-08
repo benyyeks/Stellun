@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CATALOGUE_ROWS } from "@/lib/domain/roman";
-import { getArchiveObservations, type ArchiveObservation } from "@/lib/server/stellun-data.functions";
+import { getArchiveObservations, type ArchiveObservation } from "@/lib/rpc/stellun-data.functions";
 import { ExportButtons } from "@/components/site/export-buttons";
 import { FeedStatus } from "@/components/site/feed-status";
 

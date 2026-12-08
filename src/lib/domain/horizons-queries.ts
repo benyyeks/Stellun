@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getHorizons } from "@/lib/server/stellun-data.functions";
+import { getHorizons } from "@/lib/rpc/stellun-data.functions";
 import { AU_KM } from "@/lib/domain/astronomy";
 import type { ProbeKey } from "@/lib/domain/satellite";
 

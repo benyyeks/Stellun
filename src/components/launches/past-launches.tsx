@@ -1,7 +1,7 @@
 // Past launches archive — mobile cards + desktop table.
 // Time format uses string concatenation (no template ${}) so paste cannot break it.
 import { useQuery } from "@tanstack/react-query";
-import { getPastLaunches } from "@/lib/server/stellun-data.functions";
+import { getPastLaunches } from "@/lib/rpc/stellun-data.functions";
 import { safeText, pad2 } from "@/lib/client/format";
 import { ExportButtons } from "@/components/site/export-buttons";
 import { FeedStatus } from "@/components/site/feed-status";

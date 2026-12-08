@@ -13,7 +13,7 @@ import { FavButton } from "@/components/tracker/fav-button";
 import { ComparePanel } from "@/components/tracker/compare-panel";
 import { FavoritesTransfer } from "@/components/tracker/favorites-transfer";
 import { TIME_RATES, setSimRate, simNow, useSimRate } from "@/lib/client/sim-clock";
-import { getISSPosition } from "@/lib/server/stellun-data.functions";
+import { getISSPosition } from "@/lib/rpc/stellun-data.functions";
 import { SceneSkeleton, SceneBootOverlay } from "@/components/site/page-skeleton";
 import { orbitClass, type OrbitClass } from "@/lib/domain/orbit-class";
 

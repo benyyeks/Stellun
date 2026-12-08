@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { submitSuggestion } from "@/lib/server/admin.functions";
+import { submitSuggestion } from "@/lib/rpc/admin.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "@tanstack/react-router";
 

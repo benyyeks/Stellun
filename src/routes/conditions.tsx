@@ -3,7 +3,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { getEarthWeather } from "@/lib/server/stellun-data.functions";
+import { getEarthWeather } from "@/lib/rpc/stellun-data.functions";
 import { useObserverLocation } from "@/lib/client/location";
 
 export const Route = createFileRoute("/conditions")({

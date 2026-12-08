@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { runWrite } from "@/lib/server/supabase-write";
+import { runWrite } from "@/lib/client/supabase-write";
 
 
 export type FavoriteSat = { noradId: string; name: string; addedAt: number };

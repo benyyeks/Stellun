@@ -4,7 +4,7 @@ import { SkeletonImage } from "@/components/site/skeleton-image";
 import { EngineeringNotes } from "@/components/academy/engineering-notes";
 import { StudyPathsPanel } from "@/components/academy/study-paths-panel";
 import { useQuery } from "@tanstack/react-query";
-import { getCompetitions } from "@/lib/server/news.functions";
+import { getCompetitions } from "@/lib/rpc/news.functions";
 import {
   BOOKS,
   BOOK_TOPICS,

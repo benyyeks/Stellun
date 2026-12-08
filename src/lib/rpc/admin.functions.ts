@@ -512,7 +512,7 @@ export const runFeedRefresh = createServerFn({ method: "POST" })
     const t0 = Date.now();
     try {
       const { runRefreshCycle, listRegisteredFeeds } = await import(
-        "@/lib/server/feed-registry.server"
+        "@/lib/feed-registry.server"
       );
 
       let targets: string[] | null = null;
@@ -631,7 +631,7 @@ export const getDiagnostics = createServerFn({ method: "GET" })
 
     if (error) throw new Error("Could not load diagnostics");
 
-    const { listRegisteredFeeds } = await import("@/lib/server/feed-registry.server");
+    const { listRegisteredFeeds } = await import("@/lib/feed-registry.server");
     const registry = listRegisteredFeeds();
 
     const { data: cacheRows } = await context.supabase
@@ -1067,7 +1067,7 @@ export const submitSuggestion = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("site_suggestions").insert(row);
     if (error) throw new Error("Could not save suggestion");
     try {
-      const { sendFeedbackEmail } = await import("@/lib/server/feedback-mail.server");
+      const { sendFeedbackEmail } = await import("@/lib/feedback-mail.server");
       await sendFeedbackEmail({
         name: row.name ?? "STELLUN user",
         email: row.email ?? "",

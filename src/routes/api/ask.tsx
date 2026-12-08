@@ -3,7 +3,7 @@
 // Free OpenRouter models work with $0 credit. Paid credit is optional (better models / optional web plugin).
 import { createFileRoute } from "@tanstack/react-router";
 import { knowledgeBlock } from "@/lib/domain/stellun-knowledge";
-import { readCachedOnly } from "@/lib/server/api-cache.server";
+import { readCachedOnly } from "@/lib/api-cache.server";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -416,7 +416,7 @@ async function objectContextFromNorad(noradId: string): Promise<string> {
       .eq("cache_key", `satnogs-satellite:${/* hash not known; try id param key */ norad}`)
       .maybeSingle();
     // Prefer same key scheme as readCachedOnly("satnogs-satellite", { id: norad })
-    const { readCachedOnly } = await import("@/lib/server/api-cache.server");
+    const { readCachedOnly } = await import("@/lib/api-cache.server");
     const snRow = await readCachedOnly<any>(
       "satnogs-satellite",
       { id: norad },

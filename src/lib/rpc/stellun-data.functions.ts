@@ -11,8 +11,8 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { cached, readCachedOnly } from "@/lib/server/api-cache.server";
-import { fetchJson, fetchText, isoDate, nasaKey } from "@/lib/server/stellun-fetch.server";
+import { cached, readCachedOnly } from "@/lib/api-cache.server";
+import { fetchJson, fetchText, isoDate, nasaKey } from "@/lib/stellun-fetch.server";
 
 // ------------------------------- Types ------------------------------------
 export type DataResult = CacheResult<any>;
@@ -139,7 +139,7 @@ export const getSatellites = createServerFn({ method: "GET" })
       readCatalogPayloads,
       getCatalogStatus,
       isHeavySatGroup,
-    } = await import("@/lib/server/satellite-catalog.server");
+    } = await import("@/lib/satellite-catalog.server");
 
     // User path: Supabase only. Admin / GitHub cron call refreshSatelliteGroup.
     if (isHeavySatGroup(data.group)) {

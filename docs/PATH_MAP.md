@@ -64,3 +64,15 @@ Modules that export `createServerFn` and are called from routes/components live 
 True server-only modules (only used from API routes / other server code) stay in `lib/server/` with `.server.ts` names.
 
 `supabase-write.ts` is a browser helper → `lib/client/supabase-write.ts`.
+
+## Server modules and TanStack import protection
+
+TanStack Start **denies client imports of any path matching `**/server/**`**.
+
+That is why server helpers live at `src/lib/*.server.ts` (suffix), not under a folder named `server/`.
+
+- `src/lib/*.server.ts` — true server-only (cache, fetch, feed registry, catalog, mail)
+- `src/lib/rpc/*.functions.ts` — `createServerFn` modules; safe for routes/components to import (RPC bridge)
+- `src/lib/client/supabase-write.ts` — browser write helper
+
+Do not reintroduce a `src/lib/server/` directory.

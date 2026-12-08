@@ -45,7 +45,7 @@ async function handle(request: Request) {
   }
 
   const url = new URL(request.url);
-  const { runRefreshCycle } = await import("@/lib/server/feed-registry.server");
+  const { runRefreshCycle } = await import("@/lib/feed-registry.server");
 
   const only = url.searchParams.get("only");
   const force = url.searchParams.get("force") === "1";

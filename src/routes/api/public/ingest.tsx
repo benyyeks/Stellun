@@ -45,7 +45,7 @@ async function handle(request: Request): Promise<Response> {
     }
     try {
       const { mapPerseveranceRaw } = await import("@/lib/domain/mars-gallery-map");
-      const { cached } = await import("@/lib/server/api-cache.server");
+      const { cached } = await import("@/lib/api-cache.server");
       const mapped = mapPerseveranceRaw(body.payload, null);
       if (mapped.frames.length === 0) {
         return reply({ ok: false, error: "NASA returned no frames" }, 422);
@@ -75,11 +75,11 @@ async function handle(request: Request): Promise<Response> {
 
   try {
     if (isHeavy) {
-      const { writeCatalogPayload } = await import("@/lib/server/satellite-catalog.server");
+      const { writeCatalogPayload } = await import("@/lib/satellite-catalog.server");
       const r = await writeCatalogPayload(group, payload);
       return reply({ ok: true, group, count: r.count, source: r.source });
     }
-    const { cached } = await import("@/lib/server/api-cache.server");
+    const { cached } = await import("@/lib/api-cache.server");
     const r = await cached("satellites", { group }, 14400, async () => payload, { force: true });
     return reply({ ok: true, group, count: payload.length, source: r.source });
   } catch (e) {

@@ -4,7 +4,7 @@
 // news from the Spaceflight News API and upserts it into space_news.
 
 import { createFileRoute } from "@tanstack/react-router";
-import { refreshNews } from "@/lib/server/news-refresh.server";
+import { refreshNews } from "@/lib/news-refresh.server";
 
 export const Route = createFileRoute("/api/public/refresh-news")({
   server: {

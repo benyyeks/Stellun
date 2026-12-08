@@ -4,8 +4,8 @@
 
 1. Prefer **moving or extending** existing code over rewrites.
 2. Do not put upstream API keys in client bundles.
-3. Server-only logic belongs in `src/lib/server/` or `*.server.ts`.
-4. Match existing glass / accent tokens in `src/styles.css`. Prefer section prefixes over new global selectors.
+3. Server-only logic belongs in `src/lib/*.server.ts`; RPC modules belong in `src/lib/rpc/`. Do not create `src/lib/server/`.
+4. Match existing glass / accent tokens in `src/styles/tokens.css` and edit the relevant top-level area file such as `academy.css`, `flow.css`, or `tracker.css`.
 5. `bun run build` must pass before merge.
 
 ## Layout
@@ -13,7 +13,8 @@
 - Pages: thin files under `src/routes/`
 - UI: `src/components/<area>/`
 - Domain logic: `src/lib/domain/` or `src/lib/academy/`
-- Feeds / cache: `src/lib/server/`
+- Feeds / cache: `src/lib/*.server.ts`
+- RPC boundaries: `src/lib/rpc/`
 
 ## Feeds
 

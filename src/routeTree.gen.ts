@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as DeepspaceRouteImport } from './routes/deepspace'
 import { Route as EngineeringRouteImport } from './routes/engineering'
+import { Route as FlowRouteImport } from './routes/flow'
 import { Route as IntelligenceRouteImport } from './routes/intelligence'
 import { Route as LaunchesRouteImport } from './routes/launches'
 import { Route as MarsRouteImport } from './routes/mars'
@@ -94,6 +95,11 @@ const DeepspaceRoute = DeepspaceRouteImport.update({
 const EngineeringRoute = EngineeringRouteImport.update({
   id: '/engineering',
   path: '/engineering',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlowRoute = FlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IntelligenceRoute = IntelligenceRouteImport.update({
@@ -311,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/conditions': typeof ConditionsRoute
   '/deepspace': typeof DeepspaceRouteWithChildren
   '/engineering': typeof EngineeringRoute
+  '/flow': typeof FlowRoute
   '/intelligence': typeof IntelligenceRoute
   '/launches': typeof LaunchesRoute
   '/mars': typeof MarsRoute
@@ -358,6 +365,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/conditions': typeof ConditionsRoute
   '/engineering': typeof EngineeringRoute
+  '/flow': typeof FlowRoute
   '/intelligence': typeof IntelligenceRoute
   '/launches': typeof LaunchesRoute
   '/mars': typeof MarsRoute
@@ -406,6 +414,7 @@ export interface FileRoutesById {
   '/conditions': typeof ConditionsRoute
   '/deepspace': typeof DeepspaceRouteWithChildren
   '/engineering': typeof EngineeringRoute
+  '/flow': typeof FlowRoute
   '/intelligence': typeof IntelligenceRoute
   '/launches': typeof LaunchesRoute
   '/mars': typeof MarsRoute
@@ -456,6 +465,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/deepspace'
     | '/engineering'
+    | '/flow'
     | '/intelligence'
     | '/launches'
     | '/mars'
@@ -503,6 +513,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/conditions'
     | '/engineering'
+    | '/flow'
     | '/intelligence'
     | '/launches'
     | '/mars'
@@ -550,6 +561,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/deepspace'
     | '/engineering'
+    | '/flow'
     | '/intelligence'
     | '/launches'
     | '/mars'
@@ -600,6 +612,7 @@ export interface RootRouteChildren {
   ConditionsRoute: typeof ConditionsRoute
   DeepspaceRoute: typeof DeepspaceRouteWithChildren
   EngineeringRoute: typeof EngineeringRoute
+  FlowRoute: typeof FlowRoute
   IntelligenceRoute: typeof IntelligenceRoute
   LaunchesRoute: typeof LaunchesRoute
   MarsRoute: typeof MarsRoute
@@ -675,6 +688,13 @@ declare module '@tanstack/react-router' {
       path: '/engineering'
       fullPath: '/engineering'
       preLoaderRoute: typeof EngineeringRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flow': {
+      id: '/flow'
+      path: '/flow'
+      fullPath: '/flow'
+      preLoaderRoute: typeof FlowRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/intelligence': {
@@ -1045,6 +1065,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConditionsRoute: ConditionsRoute,
   DeepspaceRoute: DeepspaceRouteWithChildren,
   EngineeringRoute: EngineeringRoute,
+  FlowRoute: FlowRoute,
   IntelligenceRoute: IntelligenceRoute,
   LaunchesRoute: LaunchesRoute,
   MarsRoute: MarsRoute,

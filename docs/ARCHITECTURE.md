@@ -15,11 +15,12 @@
 - Routes: `src/routes/` (file-based; includes `routes/__root.tsx`)
 - Server wrapper: `src/server.ts`
 - Start middleware: `src/start.ts`
-- Styles: `src/styles.css` (single file; academy CSS merged in)
+- Styles: `src/styles/index.css` imports top-level files such as `tokens.css`, `base.css`, `layout.css`, `academy.css`, `flow.css`, and `tracker.css`
 
 ## Boundaries
 
-- `src/lib/server/` and `*.server.ts` must not be imported from pure client components without a server-fn boundary.
+- `*.server.ts` must not be imported from pure client components without a server-fn boundary.
+- Do not use `src/lib/server/`; true server-only helpers use `src/lib/*.server.ts`, while RPC modules use `src/lib/rpc/`.
 - Feed upstream calls stay on the server. UI uses Supabase / server functions.
 
 ## Caching

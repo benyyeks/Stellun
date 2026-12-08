@@ -2,11 +2,9 @@
 
 Mechanical moves from the previous flat `src/lib/`. Behavior unchanged.
 
-## lib/server/
+## lib/server/ (removed)
 
-admin.functions, api-cache.server, feed-registry.server, feedback-mail.server,
-news-refresh.server, news.functions, satellite-catalog.server, shared-list.functions,
-stellun-data.functions, stellun-fetch.server, supabase-write
+Do not use this folder. Server-only modules are in `src/lib/*.server.ts`.
 
 ## lib/client/
 
@@ -61,7 +59,7 @@ Modules that export `createServerFn` and are called from routes/components live 
 - shared-list.functions.ts
 - stellun-data.functions.ts
 
-True server-only modules (only used from API routes / other server code) stay in `lib/server/` with `.server.ts` names.
+True server-only modules use `lib/*.server.ts` names and live alongside other top-level library modules.
 
 `supabase-write.ts` is a browser helper → `lib/client/supabase-write.ts`.
 
@@ -76,3 +74,7 @@ That is why server helpers live at `src/lib/*.server.ts` (suffix), not under a f
 - `src/lib/client/supabase-write.ts` — browser write helper
 
 Do not reintroduce a `src/lib/server/` directory.
+
+## Styles
+
+All styles live in top-level files under `src/styles/`: `tokens.css`, `base.css`, `layout.css`, `shared.css`, `home.css`, `tracker.css`, `mars.css`, `roman.css`, `academy.css`, `ask.css`, and `flow.css`. `index.css` imports these area files directly. Do not recreate `src/styles.css` or CSS subfolders.

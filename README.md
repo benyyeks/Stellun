@@ -14,7 +14,7 @@ STELLUN is not affiliated with NASA, NOAA, ESA, or any space agency. Data comes 
 | Deploy | Cloudflare Workers |
 | Auth / DB | Supabase (Postgres, Auth, Storage, RLS) |
 | Jobs | GitHub Actions (feed refresh, ISS, catalog, LL2) |
-| Styles | Single design system: `src/styles.css` |
+| Styles | Modular CSS under `src/styles/`; app entry `src/styles/index.css` |
 
 ## Quick start
 

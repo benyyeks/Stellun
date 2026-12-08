@@ -17,8 +17,7 @@ Use instead:
 
 ## Styles
 
-Keep **one** stylesheet (`src/styles.css`) until a deliberate split is tested.
-Do not create `src/styles/*.css` partials without verifying every page in light/dark and mobile.
+All styles live in top-level CSS files under `src/styles/`. `index.css` imports `tokens.css`, `base.css`, `layout.css`, `shared.css`, `home.css`, `tracker.css`, `mars.css`, `roman.css`, `academy.css`, `ask.css`, and `flow.css`. Do not recreate `src/styles.css` or CSS subfolders.
 
 ## Routes
 

@@ -106,7 +106,15 @@ export const AXIS_META: Record<
   x_c: { label: "Chord fraction x/c", unit: "—" },
 };
 
-export const SERIES_COLORS = ["#8ca5d6", "#dda05f", "#6bbf82", "#e0806e", "#a9bee3"];
+export const SERIES_COLORS = [
+  "#2F6BFF",
+  "#D946EF",
+  "#059669",
+  "#F97316",
+  "#0891B2",
+  "#7C3AED",
+  "#DC2626",
+];
 
 export type SweepPoint = {
   alpha: number;

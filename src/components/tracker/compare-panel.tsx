@@ -6,6 +6,15 @@ import { useNow } from "@/hooks/use-now";
 import { GroundTrack } from "./ground-track";
 
 const MAX_COMPARE = 12;
+const TRACK_COLORS = [
+  ["#2F6BFF", "#60A5FA"],
+  ["#D946EF", "#F0ABFC"],
+  ["#059669", "#34D399"],
+  ["#F97316", "#FDBA74"],
+  ["#0891B2", "#67E8F9"],
+  ["#7C3AED", "#C4B5FD"],
+  ["#DC2626", "#FCA5A5"],
+] as const;
 
 function meanAlt(t: TLE): number {
   return (t.apogeeAlt + t.perigeeAlt) / 2;
@@ -122,12 +131,20 @@ export function ComparePanel({
 
       <div className="compare-grid compare-grid-multi">
         {now &&
-          list.map((t) => (
-            <figure key={t.noradId}>
-              <GroundTrack tle={t} now={now} />
-              <figcaption>{t.name}: current orbit in context</figcaption>
-            </figure>
-          ))}
+          list.map((t, i) => {
+            const pair = TRACK_COLORS[i % TRACK_COLORS.length]!;
+            return (
+              <figure key={t.noradId}>
+                <GroundTrack
+                  tle={t}
+                  now={now}
+                  trackColor={pair[0]}
+                  markerColor={pair[1]}
+                />
+                <figcaption>{t.name}: current orbit in context</figcaption>
+              </figure>
+            );
+          })}
       </div>
       <p className="detail-note">
         Ground tracks cover the next two orbital periods from now. Live values update every second.

@@ -36,15 +36,20 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
-          if [ -z "\( {SUPABASE_URL:-}" ] || [ -z " \){SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
             echo "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
             exit 1
           fi
           SUPABASE_URL="${SUPABASE_URL%/}"
+          SUPABASE_URL="${SUPABASE_URL%%/rest/v1*}"
+          if [[ "$SUPABASE_URL" != http://* && "$SUPABASE_URL" != https://* ]]; then
+            echo "SUPABASE_URL must be an absolute URL such as https://project.supabase.co"
+            exit 1
+          fi
 
           if [ -z "${MODE}" ]; then
             case "${SCHEDULE}" in
-              "40 7,19 * * *") MODE=past ;;
+              "40 */2 * * *") MODE=past ;;
               *) MODE=upcoming ;;
             esac
           fi
@@ -53,13 +58,15 @@ jobs:
           python3 <<'PY'
           import json, os, urllib.request, urllib.error, datetime
 
-          BASE = os.environ["SUPABASE_URL"].rstrip("/")
+          BASE = os.environ["SUPABASE_URL"].rstrip("/").split("/rest/v1", 1)[0]
+          if not BASE.startswith(("http://", "https://")):
+              raise SystemExit("SUPABASE_URL must be an absolute http(s) URL")
           KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
           TOKEN = (os.environ.get("LL2_TOKEN") or "").strip()
           MODE = os.environ.get("MODE") or "both"
 
           def js_cache_key(endpoint: str) -> str:
-              s = "{}"
+              s = endpoint
               h = 5381
               for ch in s:
                   h = (h * 33) ^ ord(ch)

@@ -12,13 +12,26 @@ type Props = {
   series: PlotSeries[];
 };
 
-const BG = "#1c1a15";
-const GRID = "rgba(255,250,240,0.12)";
-const TICK = "rgba(179,172,157,0.9)";
-const LABEL = "rgba(239,236,228,0.78)";
+const BG = "#ffffff";
+const GRID = "rgba(44, 58, 78, 0.16)";
+const TICK = "rgba(55, 65, 81, 0.92)";
+const LABEL = "rgba(31, 41, 55, 0.92)";
+
+const DARK_BG = "#1c1a15";
+const DARK_GRID = "rgba(255,250,240,0.14)";
+const DARK_TICK = "rgba(205,199,187,0.92)";
+const DARK_LABEL = "rgba(239,236,228,0.90)";
 
 export function PlotChart({ title, xAxis, yAxis, series }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const isDark =
+    typeof document !== "undefined" &&
+    (document.documentElement.dataset["theme"] === "dark" ||
+      (!document.documentElement.dataset["theme"] && window.matchMedia?.("(prefers-color-scheme: dark)").matches));
+  const chartBg = isDark ? DARK_BG : BG;
+  const chartGrid = isDark ? DARK_GRID : GRID;
+  const chartTick = isDark ? DARK_TICK : TICK;
+  const chartLabel = isDark ? DARK_LABEL : LABEL;
 
   const layout = useMemo(() => {
     const w = 640;
@@ -81,7 +94,7 @@ export function PlotChart({ title, xAxis, yAxis, series }: Props) {
       canvas.height = h * scale;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      ctx.fillStyle = BG;
+      ctx.fillStyle = chartBg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
@@ -134,14 +147,14 @@ export function PlotChart({ title, xAxis, yAxis, series }: Props) {
         aria-label={title}
         xmlns="http://www.w3.org/2000/svg"
       >
-        <rect x={0} y={0} width={w} height={h} fill={BG} rx="12" />
+        <rect x={0} y={0} width={w} height={h} fill={chartBg} rx="12" />
         {Array.from({ length: xTicks + 1 }, (_, i) => {
           const xv = minX + ((maxX - minX) * i) / xTicks;
           const X = xTo(xv);
           return (
             <g key={`xg${i}`}>
-              <line x1={X} x2={X} y1={pad.t} y2={h - pad.b} stroke={GRID} strokeWidth={1} />
-              <text x={X} y={h - 18} textAnchor="middle" fill={TICK} fontSize={11} fontFamily="system-ui,sans-serif">
+              <line x1={X} x2={X} y1={pad.t} y2={h - pad.b} stroke={chartGrid} strokeWidth={1} />
+              <text x={X} y={h - 18} textAnchor="middle" fill={chartTick} fontSize={11} fontFamily="system-ui,sans-serif">
                 {formatTick(xv)}
               </text>
             </g>
@@ -152,8 +165,8 @@ export function PlotChart({ title, xAxis, yAxis, series }: Props) {
           const Y = yTo(yv);
           return (
             <g key={`yg${i}`}>
-              <line x1={pad.l} x2={w - pad.r} y1={Y} y2={Y} stroke={GRID} strokeWidth={1} />
-              <text x={pad.l - 8} y={Y + 4} textAnchor="end" fill={TICK} fontSize={11} fontFamily="system-ui,sans-serif">
+              <line x1={pad.l} x2={w - pad.r} y1={Y} y2={Y} stroke={chartGrid} strokeWidth={1} />
+              <text x={pad.l - 8} y={Y + 4} textAnchor="end" fill={chartTick} fontSize={11} fontFamily="system-ui,sans-serif">
                 {formatTick(yv)}
               </text>
             </g>
@@ -163,7 +176,7 @@ export function PlotChart({ title, xAxis, yAxis, series }: Props) {
           x={w / 2}
           y={h - 6}
           textAnchor="middle"
-          fill={LABEL}
+          fill={chartLabel}
           fontSize={12}
           fontFamily="system-ui,sans-serif"
         >
@@ -174,28 +187,50 @@ export function PlotChart({ title, xAxis, yAxis, series }: Props) {
           x={16}
           y={h / 2}
           textAnchor="middle"
-          fill={LABEL}
+          fill={chartLabel}
           fontSize={12}
           fontFamily="system-ui,sans-serif"
           transform={`rotate(-90 16 ${h / 2})`}
         >
           {AXIS_META[yAxis].label}
         </text>
-        {series.map((s) => {
+        {series.map((s, seriesIndex) => {
           const d = s.points
             .map((p, i) => `${i === 0 ? "M" : "L"} ${xTo(p.x).toFixed(2)} ${yTo(p.y).toFixed(2)}`)
             .join(" ");
           return (
-            <path
-              key={s.id}
-              d={d}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray={s.dashed ? "6 5" : undefined}
-            />
+            <g key={s.id}>
+              <path
+                d={d}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={s.dashed ? "6 5" : undefined}
+              />
+              {s.points.map((p, pointIndex) => {
+                const cx = xTo(p.x);
+                const cy = yTo(p.y);
+                const shouldDraw = s.points.length <= 18 || pointIndex % Math.ceil(s.points.length / 12) === 0;
+                if (!shouldDraw) return null;
+                const markerProps = {
+                  cx,
+                  cy,
+                  r: 3.5,
+                  fill: s.color,
+                  stroke: chartBg,
+                  strokeWidth: 1.5,
+                };
+                if (seriesIndex % 3 === 1) {
+                  return <rect key={pointIndex} x={cx - 3.5} y={cy - 3.5} width={7} height={7} rx={1} fill={s.color} stroke={chartBg} strokeWidth={1.5} />;
+                }
+                if (seriesIndex % 3 === 2) {
+                  return <path key={pointIndex} d={`M ${cx} ${cy - 5} L ${cx + 4.5} ${cy + 3.5} L ${cx - 4.5} ${cy + 3.5} Z`} fill={s.color} stroke={chartBg} strokeWidth={1.5} />;
+                }
+                return <circle key={pointIndex} {...markerProps} />;
+              })}
+            </g>
           );
         })}
         {series.map((s, i) => (
@@ -209,7 +244,7 @@ export function PlotChart({ title, xAxis, yAxis, series }: Props) {
               strokeWidth={2.5}
               strokeDasharray={s.dashed ? "4 3" : undefined}
             />
-            <text x={24} y={4} fill={LABEL} fontSize={12} fontFamily="system-ui,sans-serif">
+            <text x={24} y={4} fill={chartLabel} fontSize={12} fontFamily="system-ui,sans-serif">
               {s.label}
             </text>
           </g>

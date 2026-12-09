@@ -2,7 +2,7 @@
 // drawn over the Blue Marble map (same projection), with a pulsing marker at
 // the current subpoint and a heading arrow showing the direction of travel.
 // Driven by the shared simulation clock so it matches the 3D globe.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { propagateSat, type TLE } from "@/lib/domain/satellite";
 import { simNow } from "@/lib/client/sim-clock";
 import { useObserverLocation } from "@/lib/client/location";
@@ -16,7 +16,18 @@ function useSimNowTick(seed: Date) {
   return now;
 }
 
-export function GroundTrack({ tle, now: seed }: { tle: TLE; now: Date }) {
+export function GroundTrack({
+  tle,
+  now: seed,
+  trackColor = "#f0b35e",
+  markerColor = "#ffd489",
+}: {
+  tle: TLE;
+  now: Date;
+  trackColor?: string;
+  markerColor?: string;
+}) {
+  const markerId = `gt-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const W = 720;
   const H = 360;
   const now = useSimNowTick(seed);
@@ -70,8 +81,8 @@ export function GroundTrack({ tle, now: seed }: { tle: TLE; now: Date }) {
       aria-label={`Ground track of ${tle.name}`}
     >
       <defs>
-        <marker id="gt-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="#ffd489" />
+        <marker id={markerId} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill={markerColor} />
         </marker>
       </defs>
       <image
@@ -105,7 +116,7 @@ export function GroundTrack({ tle, now: seed }: { tle: TLE; now: Date }) {
         />
       ))}
       {tracks.map((pts, i) => (
-        <polyline key={i} points={pts} fill="none" stroke="#f0b35e" strokeWidth={1.6} opacity={0.9} />
+        <polyline key={i} points={pts} fill="none" stroke={trackColor} strokeWidth={1.8} opacity={0.95} />
       ))}
       {obs ? (
         <g aria-label="Your saved location">
@@ -113,12 +124,12 @@ export function GroundTrack({ tle, now: seed }: { tle: TLE; now: Date }) {
           <text x={((obs.lon + 180) / 360) * W + 7} y={((90 - obs.lat) / 180) * H + 4} fontSize={11} fill="#cfeaff" fontFamily="Inter, sans-serif">You</text>
         </g>
       ) : null}
-      <circle cx={cx} cy={cy} r={6} fill="none" stroke="#ffd489" strokeWidth={1.5}>
+      <circle cx={cx} cy={cy} r={6} fill="none" stroke={markerColor} strokeWidth={1.5}>
         <animate attributeName="r" from="6" to="22" dur="1.8s" repeatCount="indefinite" />
         <animate attributeName="opacity" from="0.9" to="0" dur="1.8s" repeatCount="indefinite" />
       </circle>
-      <line x1={cx} y1={cy} x2={hx} y2={hy} stroke="#ffd489" strokeWidth={2} markerEnd="url(#gt-arrow)" />
-      <circle cx={cx} cy={cy} r={5.5} fill="#ffd489" stroke="#04060d" strokeWidth={1.5} />
+      <line x1={cx} y1={cy} x2={hx} y2={hy} stroke={markerColor} strokeWidth={2} markerEnd={`url(#${markerId})`} />
+      <circle cx={cx} cy={cy} r={5.5} fill={markerColor} stroke="#04060d" strokeWidth={1.5} />
     </svg>
   );
 }

@@ -505,29 +505,41 @@ function extractNoradFromText(text: string): string | null {
 }
 
 
-/** True when the question likely needs facts beyond live STELLUN feeds. */
+/** True when trusted-domain web research should run (SerpAPI). */
 function needsExternalSearch(question: string): boolean {
   const q = question.toLowerCase().trim();
-  if (q.length < 12) return false;
+  if (q.length < 8) return false;
 
-  const liveCovered =
-    /\b(iss|international space station|kp index|space weather|solar wind|x-?ray|flare|next launch|upcoming launch|neo|near[- ]earth|apod|perseverance|curiosity|mars rover)\b/.test(
+  // Pure live-telemetry questions stay on STELLUN cache only.
+  const liveOnly =
+    /\b(where is (the )?iss|iss (right now|position|location)|current kp|kp index now|solar wind now|x-?ray flux now)\b/.test(
       q,
-    );
-  const deepHistory =
-    /\b(19\d{2}|20[0-1]\d|history|who commanded|crew of|apollo|challenger|columbia|failed mission)\b/.test(
-      q,
-    );
-  if (liveCovered && !deepHistory) return false;
+    ) &&
+    !/\b(update|status|news|history|mission|telescope|roman|webb|hubble)\b/.test(q);
+  if (liveOnly) return false;
 
-  return [
-    /\b(latest|breaking|announced|today|yesterday|this week|recent(?:ly)?)\b/,
-    /\b(who is|who was|biography|career of)\b/,
-    /\b(when did|when was|what year|how many crew)\b/,
-    /\b(artemis|apollo|shuttle|soyuz|tiangong|starship|sls)\b/,
-    /\b(according to nasa|esa said|official statement)\b/,
-    deepHistory,
-  ].some((re) => (re instanceof RegExp ? re.test(q) : re));
+  // Status / news / missions / people / dates → search.
+  if (
+    /\b(update|status|news|progress|commission|announced|latest|breaking|today|yesterday|this week|recent(?:ly)?)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(who is|who was|when did|when was|what year|biography|crew of|history)\b/.test(q)
+  ) {
+    return true;
+  }
+  if (
+    /\b(roman|nancy grace|jwst|james webb|hubble|artemis|starship|sls|soyuz|tiangong|apollo|shuttle|perseverance|curiosity|europa clipper|dragonfly)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  // Any longer factual question outside pure live telemetry.
+  return q.length >= 18;
 }
 
 /**
@@ -536,6 +548,55 @@ function needsExternalSearch(question: string): boolean {
 async function officialDomainSearch(query: string): Promise<string> {
   const results = await searchSerpApi(query);
   return formatWebResearchContext(results);
+}
+
+/** When OpenRouter is down or out of credit, still return trusted snippets. */
+function offlineResearchAnswer(query: string, researchBlock: string): string {
+  if (!researchBlock.trim()) {
+    return (
+      "Stellun AI cannot reach a language model right now, and no trusted web results were available for that question. " +
+      "Try again later, or open Launches, Orbit Tracker, Space Weather, or Academy for live STELLUN data."
+    );
+  }
+  return [
+    "Stellun AI could not reach a language model (free or paid) for a full explanation.",
+    "Here is what trusted agency sources returned for your question. Treat these as source notes, not a finished essay.",
+    "",
+    researchBlock,
+    "",
+    "Open the URLs above for the full articles. Ask again when a model is available if you need a structured lesson.",
+  ].join("\n");
+}
+
+async function callOpenRouter(
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  messages: { role: string; content: string }[],
+): Promise<{ ok: true; body: ReadableStream<Uint8Array> } | { ok: false; status: number }> {
+  const res = await fetch(OPENROUTER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + apiKey,
+      "HTTP-Referer": "https://stellun.space",
+      "X-Title": "STELLUN",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...messages.map((m) => ({ role: m.role, content: m.content })),
+      ],
+      temperature: 0.7,
+      top_p: 1,
+      stream: true,
+    }),
+  });
+  if (!res.ok || !res.body) {
+    return { ok: false, status: res.status };
+  }
+  return { ok: true, body: res.body };
 }
 
 const BASE_PROMPT = [
@@ -633,10 +694,12 @@ function buildSystemPrompt(mode: AskMode, context: string, book?: { title: strin
     "4. If a precise figure is still missing, say so and name which STELLUN page or agency source would hold it. Do not invent it.",
     "",
     "External evidence rules:",
-    "- Use only provided external research results for external factual claims.",
-    "- Mark supported claims with [1], [2], or the matching result number.",
+    "- When a block titled External research results is present in this message, STELLUN already fetched trusted agency pages for you. Use that block. Do not say you cannot browse the internet, cannot look online, or did not perform an external lookup.",
+    "- Prefer External research results over the verified mission milestones block when they disagree on dates or status.",
+    "- Use only provided external research results for external factual claims. Mark claims with [1], [2], or the matching result number.",
     "- End external-evidence answers with Sources and Markdown links to matching results.",
-    "- If no external results are present, do not imply a search occurred or invent links.",
+    "- If no External research results block is present, do not invent links or claim a search ran. You may still use live STELLUN telemetry and the knowledge block.",
+    "- Never invent UI controls such as buttons labelled Check online.",
     "",
     SITE_KNOWLEDGE,
     "",
@@ -714,13 +777,7 @@ export const Route = createFileRoute("/api/ask")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env["OPENROUTER_API_KEY"];
-        if (!apiKey) {
-          return Response.json(
-            { error: "assistant_unavailable" },
-            { status: 503 },
-          );
-        }
+        const apiKey = (process.env["OPENROUTER_API_KEY"] ?? "").trim();
 
         const userId = await verifyCaller(request);
         if (!userId) {
@@ -777,35 +834,64 @@ export const Route = createFileRoute("/api/ask")({
           }
         }
 
+        // SerpAPI: only when live STELLUN context is not enough (trusted domains only).
+        let researchBlock = "";
+        if (needsExternalSearch(lastUser)) {
+          try {
+            researchBlock = await officialDomainSearch(lastUser);
+            if (researchBlock) {
+              context += "\n\n" + researchBlock;
+              console.info("[stellun] SerpAPI research attached, chars=", researchBlock.length);
+            } else {
+              console.warn("[stellun] SerpAPI returned no usable results for:", lastUser.slice(0, 80));
+            }
+          } catch (err) {
+            console.error("SerpAPI research failed:", err);
+          }
+        }
+
         const systemPrompt = buildSystemPrompt(parsed.mode, context, parsed.book);
 
-        const model = modelCandidates()[0];
-        const body = {
-          model,
-          messages: [
-            { role: "user", content: systemPrompt },
-            ...parsed.messages.map((m) => ({ role: m.role, content: m.content })),
-          ],
-          temperature: 0.7,
-          top_p: 1,
-          n: 1,
-          stream: true,
-          stop: null,
-        };
-
-        const upstream = await (
-          await fetch(OPENROUTER_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: "Bearer " + apiKey,
-            },
-            body: JSON.stringify(body),
-          })
-        ).body;
+        let upstream: ReadableStream<Uint8Array> | null = null;
+        if (apiKey) {
+          for (const model of modelCandidates()) {
+            try {
+              const attempt = await callOpenRouter(
+                apiKey,
+                model,
+                systemPrompt,
+                parsed.messages,
+              );
+              if (attempt.ok) {
+                upstream = attempt.body;
+                break;
+              }
+            } catch (err) {
+              console.error("OpenRouter model failed:", model, err);
+            }
+          }
+        }
 
         if (!upstream) {
-          return Response.json({ error: "assistant_unavailable" }, { status: 503 });
+          const text = offlineResearchAnswer(lastUser, researchBlock);
+          if (conversationId) {
+            void supabaseAdmin
+              .from("ask_messages")
+              .insert({
+                conversation_id: conversationId,
+                role: "assistant",
+                content: text,
+                created_at: new Date().toISOString(),
+              })
+              .catch(() => {});
+          }
+          return new Response(text, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Stellun-Mode": "research-fallback",
+            },
+          });
         }
 
         const { readable, writable } = new TransformStream<Uint8Array>();

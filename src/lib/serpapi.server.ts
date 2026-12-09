@@ -59,9 +59,9 @@ export async function searchSerpApi(query: string): Promise<WebResearchSource[]>
   const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.results;
 
+  // Prefer official agencies. Cap the OR list so the query stays under Google limits.
   const domainQuery = TRUSTED_DOMAINS
-    .filter((domain) => domain !== "nasa.gov")
-    .slice(0, 12)
+    .slice(0, 14)
     .map((domain) => `site:${domain}`)
     .join(" OR ");
 

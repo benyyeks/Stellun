@@ -505,29 +505,41 @@ function extractNoradFromText(text: string): string | null {
 }
 
 
-/** True when the question likely needs facts beyond live STELLUN feeds. */
+/** True when trusted-domain web research should run (SerpAPI). */
 function needsExternalSearch(question: string): boolean {
   const q = question.toLowerCase().trim();
-  if (q.length < 12) return false;
+  if (q.length < 8) return false;
 
-  const liveCovered =
-    /\b(iss|international space station|kp index|space weather|solar wind|x-?ray|flare|next launch|upcoming launch|neo|near[- ]earth|apod|perseverance|curiosity|mars rover)\b/.test(
+  // Pure live-telemetry questions stay on STELLUN cache only.
+  const liveOnly =
+    /\b(where is (the )?iss|iss (right now|position|location)|current kp|kp index now|solar wind now|x-?ray flux now)\b/.test(
       q,
-    );
-  const deepHistory =
-    /\b(19\d{2}|20[0-1]\d|history|who commanded|crew of|apollo|challenger|columbia|failed mission)\b/.test(
-      q,
-    );
-  if (liveCovered && !deepHistory) return false;
+    ) &&
+    !/\b(update|status|news|history|mission|telescope|roman|webb|hubble)\b/.test(q);
+  if (liveOnly) return false;
 
-  return [
-    /\b(latest|breaking|announced|today|yesterday|this week|recent(?:ly)?)\b/,
-    /\b(who is|who was|biography|career of)\b/,
-    /\b(when did|when was|what year|how many crew)\b/,
-    /\b(artemis|apollo|shuttle|soyuz|tiangong|starship|sls)\b/,
-    /\b(according to nasa|esa said|official statement)\b/,
-    deepHistory,
-  ].some((re) => (re instanceof RegExp ? re.test(q) : re));
+  // Status / news / missions / people / dates → search.
+  if (
+    /\b(update|status|news|progress|commission|announced|latest|breaking|today|yesterday|this week|recent(?:ly)?)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(who is|who was|when did|when was|what year|biography|crew of|history)\b/.test(q)
+  ) {
+    return true;
+  }
+  if (
+    /\b(roman|nancy grace|jwst|james webb|hubble|artemis|starship|sls|soyuz|tiangong|apollo|shuttle|perseverance|curiosity|europa clipper|dragonfly)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  // Any longer factual question outside pure live telemetry.
+  return q.length >= 18;
 }
 
 /**
@@ -682,10 +694,12 @@ function buildSystemPrompt(mode: AskMode, context: string, book?: { title: strin
     "4. If a precise figure is still missing, say so and name which STELLUN page or agency source would hold it. Do not invent it.",
     "",
     "External evidence rules:",
-    "- Use only provided external research results for external factual claims.",
-    "- Mark supported claims with [1], [2], or the matching result number.",
+    "- When a block titled External research results is present in this message, STELLUN already fetched trusted agency pages for you. Use that block. Do not say you cannot browse the internet, cannot look online, or did not perform an external lookup.",
+    "- Prefer External research results over the verified mission milestones block when they disagree on dates or status.",
+    "- Use only provided external research results for external factual claims. Mark claims with [1], [2], or the matching result number.",
     "- End external-evidence answers with Sources and Markdown links to matching results.",
-    "- If no external results are present, do not imply a search occurred or invent links.",
+    "- If no External research results block is present, do not invent links or claim a search ran. You may still use live STELLUN telemetry and the knowledge block.",
+    "- Never invent UI controls such as buttons labelled Check online.",
     "",
     SITE_KNOWLEDGE,
     "",
@@ -827,6 +841,9 @@ export const Route = createFileRoute("/api/ask")({
             researchBlock = await officialDomainSearch(lastUser);
             if (researchBlock) {
               context += "\n\n" + researchBlock;
+              console.info("[stellun] SerpAPI research attached, chars=", researchBlock.length);
+            } else {
+              console.warn("[stellun] SerpAPI returned no usable results for:", lastUser.slice(0, 80));
             }
           } catch (err) {
             console.error("SerpAPI research failed:", err);

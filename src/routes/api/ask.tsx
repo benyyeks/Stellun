@@ -538,6 +538,55 @@ async function officialDomainSearch(query: string): Promise<string> {
   return formatWebResearchContext(results);
 }
 
+/** When OpenRouter is down or out of credit, still return trusted snippets. */
+function offlineResearchAnswer(query: string, researchBlock: string): string {
+  if (!researchBlock.trim()) {
+    return (
+      "Stellun AI cannot reach a language model right now, and no trusted web results were available for that question. " +
+      "Try again later, or open Launches, Orbit Tracker, Space Weather, or Academy for live STELLUN data."
+    );
+  }
+  return [
+    "Stellun AI could not reach a language model (free or paid) for a full explanation.",
+    "Here is what trusted agency sources returned for your question. Treat these as source notes, not a finished essay.",
+    "",
+    researchBlock,
+    "",
+    "Open the URLs above for the full articles. Ask again when a model is available if you need a structured lesson.",
+  ].join("\n");
+}
+
+async function callOpenRouter(
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  messages: { role: string; content: string }[],
+): Promise<{ ok: true; body: ReadableStream<Uint8Array> } | { ok: false; status: number }> {
+  const res = await fetch(OPENROUTER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + apiKey,
+      "HTTP-Referer": "https://stellun.space",
+      "X-Title": "STELLUN",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...messages.map((m) => ({ role: m.role, content: m.content })),
+      ],
+      temperature: 0.7,
+      top_p: 1,
+      stream: true,
+    }),
+  });
+  if (!res.ok || !res.body) {
+    return { ok: false, status: res.status };
+  }
+  return { ok: true, body: res.body };
+}
+
 const BASE_PROMPT = [
   "You are Stellun AI, the study assistant inside STELLUN.",
   "",
@@ -714,13 +763,7 @@ export const Route = createFileRoute("/api/ask")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env["OPENROUTER_API_KEY"];
-        if (!apiKey) {
-          return Response.json(
-            { error: "assistant_unavailable" },
-            { status: 503 },
-          );
-        }
+        const apiKey = (process.env["OPENROUTER_API_KEY"] ?? "").trim();
 
         const userId = await verifyCaller(request);
         if (!userId) {
@@ -777,35 +820,61 @@ export const Route = createFileRoute("/api/ask")({
           }
         }
 
+        // SerpAPI: only when live STELLUN context is not enough (trusted domains only).
+        let researchBlock = "";
+        if (needsExternalSearch(lastUser)) {
+          try {
+            researchBlock = await officialDomainSearch(lastUser);
+            if (researchBlock) {
+              context += "\n\n" + researchBlock;
+            }
+          } catch (err) {
+            console.error("SerpAPI research failed:", err);
+          }
+        }
+
         const systemPrompt = buildSystemPrompt(parsed.mode, context, parsed.book);
 
-        const model = modelCandidates()[0];
-        const body = {
-          model,
-          messages: [
-            { role: "user", content: systemPrompt },
-            ...parsed.messages.map((m) => ({ role: m.role, content: m.content })),
-          ],
-          temperature: 0.7,
-          top_p: 1,
-          n: 1,
-          stream: true,
-          stop: null,
-        };
-
-        const upstream = await (
-          await fetch(OPENROUTER_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: "Bearer " + apiKey,
-            },
-            body: JSON.stringify(body),
-          })
-        ).body;
+        let upstream: ReadableStream<Uint8Array> | null = null;
+        if (apiKey) {
+          for (const model of modelCandidates()) {
+            try {
+              const attempt = await callOpenRouter(
+                apiKey,
+                model,
+                systemPrompt,
+                parsed.messages,
+              );
+              if (attempt.ok) {
+                upstream = attempt.body;
+                break;
+              }
+            } catch (err) {
+              console.error("OpenRouter model failed:", model, err);
+            }
+          }
+        }
 
         if (!upstream) {
-          return Response.json({ error: "assistant_unavailable" }, { status: 503 });
+          const text = offlineResearchAnswer(lastUser, researchBlock);
+          if (conversationId) {
+            void supabaseAdmin
+              .from("ask_messages")
+              .insert({
+                conversation_id: conversationId,
+                role: "assistant",
+                content: text,
+                created_at: new Date().toISOString(),
+              })
+              .catch(() => {});
+          }
+          return new Response(text, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Stellun-Mode": "research-fallback",
+            },
+          });
         }
 
         const { readable, writable } = new TransformStream<Uint8Array>();

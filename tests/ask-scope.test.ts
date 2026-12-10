@@ -6,20 +6,25 @@
  *   npx esbuild tests/ask-scope.test.ts --bundle --platform=node --format=esm --outfile=/tmp/ask-scope-test.mjs && node /tmp/ask-scope-test.mjs
  *
  * Model-level behaviour (does the model answer FAAN, does it refuse politics)
- * cannot be tested offline. It is covered by the live test pack in docs/ASK.md.
+ * cannot be tested offline. Check them by hand on the deployed site.
  */
-import { ASK_LIMITS } from "../src/lib/domain/ask/budget";
-import { checkQuestion, REFUSAL_LINE, type RefuseReason } from "../src/lib/domain/ask/scope";
-import { parseAskRequest } from "../src/lib/domain/ask/request";
-import { needsExternalSearch, extractNoradFromText } from "../src/lib/domain/ask/intent";
+import {
+  ASK_LIMITS,
+  checkQuestion,
+  extractNoradFromText,
+  needsExternalSearch,
+  parseAskRequest,
+  REFUSAL_LINE,
+  type RefuseReason,
+} from "../src/lib/domain/ask-policy";
 import {
   decodeResultUrl,
   filterOfficialResults,
   formatSnippets,
   isOfficialHost,
   parseSearchHtml,
-} from "../src/lib/domain/ask/search";
-import { buildSystemPrompt } from "../src/lib/domain/ask/prompt";
+} from "../src/lib/domain/ask-sources";
+import { buildSystemPrompt } from "../src/lib/domain/ask-prompt";
 
 let failures = 0;
 let passes = 0;

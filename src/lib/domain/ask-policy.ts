@@ -196,28 +196,74 @@ export function checkQuestion(
 
 // ---- Search intent
 /** True when the question likely needs facts beyond live STELLUN feeds. */
+/**
+ * When true, official-domain web research runs (SerpAPI when the key is set).
+ * Pure live telemetry (ISS position, current Kp) stays on STELLUN cache only.
+ * Crew names, status updates, agencies, and explicit "check online" requests search.
+ */
 export function needsExternalSearch(question: string): boolean {
   const q = question.toLowerCase().trim();
-  if (q.length < 12) return false;
+  if (q.length < 6) return false;
 
-  const liveCovered =
-    /\b(iss|international space station|kp index|space weather|solar wind|x-?ray|flare|next launch|upcoming launch|neo|near[- ]earth|apod|perseverance|curiosity|mars rover)\b/.test(
+  // User explicitly asks for the web — always search.
+  if (
+    /\b(check (the )?(internet|web|online)|look (it )?up( online)?|search (the )?(web|internet|online)|google (this|it)|browse)\b/.test(
       q,
-    );
-  const deepHistory =
-    /\b(19\d{2}|20[0-1]\d|history|who commanded|crew of|apollo|challenger|columbia|failed mission)\b/.test(
-      q,
-    );
-  if (liveCovered && !deepHistory) return false;
+    )
+  ) {
+    return true;
+  }
 
-  const patterns: readonly RegExp[] = [
-    /\b(latest|breaking|announced|today|yesterday|this week|recent(?:ly)?)\b/,
-    /\b(who is|who was|biography|career of)\b/,
-    /\b(when did|when was|what year|how many crew)\b/,
-    /\b(artemis|apollo|shuttle|soyuz|tiangong|starship|sls)\b/,
-    /\b(according to nasa|esa said|official statement)\b/,
-  ];
-  return deepHistory || patterns.some((re) => re.test(q));
+  // Names / roster / who is aboard need official pages even if "ISS" is in the question.
+  if (
+    /\b(crew|astronauts?|cosmonauts?|roster|who is on|who are on|names? of (the )?astronauts?)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+
+  // Pure live telemetry: no search.
+  const pureLive =
+    /\b(where is (the )?iss|iss (position|location|right now)|current kp|kp index( now)?|solar wind now|x-?ray flux( now)?)\b/.test(
+      q,
+    ) && !/\b(crew|astronaut|cosmonaut|name|roster|who)\b/.test(q);
+  if (pureLive) return false;
+
+  // News / status / history / people.
+  if (
+    /\b(latest|breaking|announced|today|yesterday|this week|recent(?:ly)?|update|status|progress)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(who is|who was|biography|career of|when did|when was|what year|how many crew)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(artemis|apollo|shuttle|soyuz|tiangong|starship|sls|roman|nancy grace|jwst|hubble|perseverance|curiosity)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  // Agencies and regulators (learning-level questions).
+  if (
+    /\b(faa|faan|easa|icao|ncaa|nasa|esa|isro|jaxa|civil aviation|aviation authority)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
+  if (/\b(according to nasa|esa said|official statement)\b/.test(q)) return true;
+
+  // Longer factual questions outside pure live telemetry.
+  return q.length >= 18;
 }
 
 /** A NORAD catalogue number written in the question, without leading zeros. */

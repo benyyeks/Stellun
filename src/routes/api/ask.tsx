@@ -23,6 +23,7 @@ import { liveContext, objectContextFromNorad } from "@/lib/ask-context.server";
 import { officialDomainSearch } from "@/lib/ask-search.server";
 import {
   deltaStream,
+  openRouterComplete,
   openRouterStream,
   type UpstreamResult,
 } from "@/lib/ask-upstream.server";
@@ -68,20 +69,30 @@ function compactResearchForModel(block: string, maxChars = 2200): string {
 }
 
 /**
- * User-facing layout when search succeeded but the language model did not
- * stream text. Prefer this over "model failed" wording.
+ * Last-resort study-partner style note when no model text is available.
+ * Never dumps a raw search-engine style list as the main answer.
  */
 function formatResearchAnswer(block: string): string {
-  const body = block
-    .replace(/^External research results[^\n]*\n*/i, "")
-    .replace(/^Official-domain snippets[^\n]*\n*/i, "")
-    .trim();
+  return (
+    "I looked up official agency pages for this, but I could not finish a full written explanation just now. " +
+    "Please ask the same question again in a moment and I will walk through it as your study partner. " +
+    "You can also open Launches, Mission Intelligence, or the linked NASA/ESA pages on STELLUN while you wait."
+  );
+}
+
+/** Short system prompt: answer from notes like a tutor, not a search page. */
+function studyPartnerSystem(researchCompact: string, baseSystem: string): string {
   return [
-    "Here is what official sources returned for your question.",
+    baseSystem,
     "",
-    body,
+    "Reply style for this turn:",
+    "- You are a calm study partner, not a search engine.",
+    "- Explain in clear paragraphs. Teach the idea; do not paste a numbered list of web results.",
+    "- Use the official notes below only as facts. If they are weak or off-topic, say what is still uncertain.",
+    "- You may end with a short Sources line of markdown links if helpful.",
     "",
-    "Sources are listed above. Ask a follow-up if you want any point explained in more detail.",
+    "Official notes:",
+    researchCompact || "(none)",
   ].join("\n");
 }
 
@@ -194,16 +205,46 @@ export const Route = createFileRoute("/api/ask")({
           verdict.scopeHint,
         );
 
-        // Prefer a clean source layout over "model failed" when search worked.
-        const researchFallback = () => {
-          if (researchBlock.trim()) {
-            return formatResearchAnswer(researchBlock);
-          }
+        const softFallback = () => {
+          if (researchBlock.trim()) return formatResearchAnswer(researchBlock);
           return (
-            "Stellun AI could not reach a language model right now. " +
+            "I could not reach a language model just now. " +
             "Retry the same question in a minute, or open Launches and Mission Intelligence for live STELLUN data."
           );
         };
+
+        // When we have web notes, prefer a non-stream study-partner reply first.
+        // Free streaming models often return an empty body with large research context.
+        if (researchBlock.trim()) {
+          try {
+            const partnerSystem = studyPartnerSystem(
+              compactResearchForModel(researchBlock, 1800),
+              system,
+            );
+            const written = await openRouterComplete({
+              apiKey,
+              system: partnerSystem,
+              messages: parsed.messages,
+              signal: request.signal,
+              maxTokens: 900,
+            });
+            if (written) {
+              await save(written).catch(() => {});
+              return new Response(written, {
+                headers: {
+                  "content-type": "text/plain; charset=utf-8",
+                  "cache-control": "no-store",
+                  "X-Stellun-Mode": "study-partner",
+                },
+              });
+            }
+          } catch (err) {
+            if (err instanceof DOMException && err.name === "AbortError") {
+              return new Response(null, { status: 499 });
+            }
+            console.warn("[stellun] study-partner complete failed", err);
+          }
+        }
 
         // The paid web plugin is used only when enabled and search is needed.
         const webPlugin = process.env["OPENROUTER_WEB_PLUGIN"] === "1" && needsWeb;
@@ -223,32 +264,54 @@ export const Route = createFileRoute("/api/ask")({
             return new Response(null, { status: 499 });
           }
           console.warn("[stellun] openRouterStream threw", err);
-          const text = researchFallback();
+          const text = softFallback();
           await save(text).catch(() => {});
           return new Response(text, {
             headers: {
               "content-type": "text/plain; charset=utf-8",
               "cache-control": "no-store",
-              "X-Stellun-Mode": "research-fallback",
+              "X-Stellun-Mode": "soft-fallback",
             },
           });
         }
 
         if (!result.ok) {
           console.warn("[stellun] openRouterStream not ok status=", result.status);
-          const text = researchFallback();
+          // One more non-stream attempt without extra partner wrapper.
+          try {
+            const written = await openRouterComplete({
+              apiKey,
+              system,
+              messages: parsed.messages,
+              signal: request.signal,
+              maxTokens: 900,
+            });
+            if (written) {
+              await save(written).catch(() => {});
+              return new Response(written, {
+                headers: {
+                  "content-type": "text/plain; charset=utf-8",
+                  "cache-control": "no-store",
+                  "X-Stellun-Mode": "complete-fallback",
+                },
+              });
+            }
+          } catch (err) {
+            console.warn("[stellun] complete fallback failed", err);
+          }
+          const text = softFallback();
           await save(text).catch(() => {});
           return new Response(text, {
             headers: {
               "content-type": "text/plain; charset=utf-8",
               "cache-control": "no-store",
-              "X-Stellun-Mode": "research-fallback",
+              "X-Stellun-Mode": "soft-fallback",
             },
           });
         }
 
         return new Response(
-          deltaStream(result.body, save, researchFallback()),
+          deltaStream(result.body, save, softFallback()),
           {
             headers: {
               "content-type": "text/plain; charset=utf-8",

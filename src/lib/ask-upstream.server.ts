@@ -55,33 +55,52 @@ export async function openRouterStream(opts: {
       ];
     }
 
-    const upstream = await fetch(OPENROUTER_URL, {
-      method: "POST",
-      signal: opts.signal,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + opts.apiKey,
-        "HTTP-Referer": "https://stellun.space",
-        "X-OpenRouter-Title": "STELLUN",
-      },
-      body: JSON.stringify(body),
-    });
+    let upstream: Response;
+    try {
+      upstream = await fetch(OPENROUTER_URL, {
+        method: "POST",
+        signal: opts.signal,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + opts.apiKey,
+          "HTTP-Referer": "https://stellun.space",
+          "X-OpenRouter-Title": "STELLUN",
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") throw err;
+      console.warn("[stellun] OpenRouter network error for", model, err);
+      lastStatus = 502;
+      continue;
+    }
+
     lastStatus = upstream.status;
-    if (upstream.ok && upstream.body) return { ok: true, body: upstream.body };
+    if (upstream.ok && upstream.body) {
+      console.info("[stellun] OpenRouter stream ok model=", model);
+      return { ok: true, body: upstream.body };
+    }
     if (upstream.body) void upstream.body.cancel().catch(() => {});
-    if (upstream.status === 402 || upstream.status === 429) continue;
+    console.warn("[stellun] OpenRouter status", upstream.status, "model=", model);
+    // Try next free model on overload / payment / rate limit.
+    if (upstream.status === 402 || upstream.status === 429 || upstream.status >= 500) {
+      continue;
+    }
     break;
   }
-  return { ok: false, status: lastStatus };
+  return { ok: false, status: lastStatus || 503 };
 }
 
 /**
  * Pass the model's text stream to the client and save the full reply when the
  * stream ends. Only the text deltas are forwarded.
+ * If the model yields no text, `emptyFallback` is sent instead so the client
+ * never shows a blank "No answer came back" state.
  */
 export function deltaStream(
   upstream: ReadableStream<Uint8Array>,
   onFinish: (text: string) => Promise<void>,
+  emptyFallback?: string,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let acc = "";
@@ -89,8 +108,9 @@ export function deltaStream(
   const finish = async () => {
     if (saved) return;
     saved = true;
-    if (acc.trim()) {
-      await onFinish(acc).catch((e) => console.error("ask save failed", e));
+    const out = acc.trim() ? acc : (emptyFallback ?? "");
+    if (out.trim()) {
+      await onFinish(out).catch((e) => console.error("ask save failed", e));
     }
   };
   return new ReadableStream<Uint8Array>({
@@ -112,9 +132,17 @@ export function deltaStream(
             if (!payload || payload === "[DONE]") continue;
             try {
               const json = JSON.parse(payload) as {
-                choices?: { delta?: { content?: unknown } }[];
+                error?: { message?: string };
+                choices?: { delta?: { content?: unknown }; message?: { content?: unknown } }[];
               };
-              const content = json.choices?.[0]?.delta?.content;
+              // Some providers put the error inside a 200 stream.
+              if (json.error) {
+                console.warn("[stellun] OpenRouter stream error payload", json.error.message);
+                continue;
+              }
+              const content =
+                json.choices?.[0]?.delta?.content ??
+                json.choices?.[0]?.message?.content;
               if (typeof content === "string" && content) {
                 acc += content;
                 controller.enqueue(encoder.encode(content));
@@ -124,9 +152,22 @@ export function deltaStream(
             }
           }
         }
+        if (!acc.trim() && emptyFallback?.trim()) {
+          console.warn("[stellun] empty model stream; using research fallback");
+          acc = emptyFallback;
+          controller.enqueue(encoder.encode(emptyFallback));
+        }
         await finish();
         controller.close();
       } catch (err) {
+        if (!acc.trim() && emptyFallback?.trim()) {
+          try {
+            acc = emptyFallback;
+            controller.enqueue(encoder.encode(emptyFallback));
+          } catch {
+            /* controller may already be closed */
+          }
+        }
         await finish();
         controller.error(err);
       }

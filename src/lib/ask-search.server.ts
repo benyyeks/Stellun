@@ -18,8 +18,22 @@ import {
 type CacheEntry = { at: number; text: string };
 const cache = new Map<string, CacheEntry>();
 
+/** Cap search so the Worker still has time for the model. */
+const SEARCH_BUDGET_MS = 7000;
+
 function cacheKey(question: string): string {
   return question.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 160);
+}
+
+async function withBudget<T>(ms: number, work: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await Promise.race([
+      work(),
+      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+    ]);
+  } catch {
+    return fallback;
+  }
 }
 
 /** DuckDuckGo HTML scrape (no API key). Last-resort fallback. */
@@ -29,7 +43,7 @@ async function fetchDuckDuckGoSnippets(question: string): Promise<string> {
     encodeURIComponent(buildOfficialQuery(question));
   try {
     const res = await fetch(url, {
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(5000),
       headers: {
         "User-Agent": "STELLUN-SpaceIntelligence/1.0 (https://stellun.space)",
       },
@@ -43,7 +57,7 @@ async function fetchDuckDuckGoSnippets(question: string): Promise<string> {
 }
 
 async function fetchOfficialSnippets(question: string): Promise<string> {
-  // 1) SerpAPI when configured — this is what increments your SerpAPI usage.
+  // 1) SerpAPI when configured.
   try {
     const serp = await searchSerpApi(question);
     if (serp.length > 0) {
@@ -57,7 +71,7 @@ async function fetchOfficialSnippets(question: string): Promise<string> {
     console.warn("[stellun] search: SerpAPI error", err);
   }
 
-  // 2) Free HTML fallback (does not use SerpAPI quota).
+  // 2) Free HTML fallback.
   const ddg = await fetchDuckDuckGoSnippets(question);
   if (ddg) {
     console.info("[stellun] search: DuckDuckGo fallback used");
@@ -71,13 +85,14 @@ async function fetchOfficialSnippets(question: string): Promise<string> {
 /**
  * Snippets from official domains for this question. Results, including an
  * empty result, are reused for a short time so repeat questions cost nothing.
+ * Always resolves within SEARCH_BUDGET_MS so the model call is not starved.
  */
 export async function officialDomainSearch(question: string): Promise<string> {
   const key = cacheKey(question);
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < ASK_LIMITS.searchCacheMs) return hit.text;
 
-  const text = await fetchOfficialSnippets(question);
+  const text = await withBudget(SEARCH_BUDGET_MS, () => fetchOfficialSnippets(question), "");
 
   if (cache.size >= ASK_LIMITS.maxSearchCacheEntries) {
     const oldest = cache.keys().next().value;

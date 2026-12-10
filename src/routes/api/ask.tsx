@@ -58,6 +58,33 @@ function upstreamError(status: number): Response {
   return Response.json({ error: "assistant_unavailable" }, { status: 503 });
 }
 
+
+/** Keep research short so free models still stream a normal answer. */
+function compactResearchForModel(block: string, maxChars = 2200): string {
+  const trimmed = block.trim();
+  if (!trimmed) return "";
+  if (trimmed.length <= maxChars) return trimmed;
+  return trimmed.slice(0, maxChars).trimEnd() + "\n\n[Further hits truncated for the model.]";
+}
+
+/**
+ * User-facing layout when search succeeded but the language model did not
+ * stream text. Prefer this over "model failed" wording.
+ */
+function formatResearchAnswer(block: string): string {
+  const body = block
+    .replace(/^External research results[^\n]*\n*/i, "")
+    .replace(/^Official-domain snippets[^\n]*\n*/i, "")
+    .trim();
+  return [
+    "Here is what official sources returned for your question.",
+    "",
+    body,
+    "",
+    "Sources are listed above. Ask a follow-up if you want any point explained in more detail.",
+  ].join("\n");
+}
+
 export const Route = createFileRoute("/api/ask")({
   server: {
     handlers: {
@@ -144,8 +171,14 @@ export const Route = createFileRoute("/api/ask")({
           try {
             researchBlock = await officialDomainSearch(parsed.latestUser);
             if (researchBlock) {
-              context = context + "\n\n" + researchBlock;
-              console.info("[stellun] ask research chars=", researchBlock.length);
+              // Compact copy for the model only — full block kept for user fallback.
+              context = context + "\n\n" + compactResearchForModel(researchBlock);
+              console.info(
+                "[stellun] ask research chars=",
+                researchBlock.length,
+                "modelChars=",
+                Math.min(researchBlock.length, 2200),
+              );
             } else {
               console.warn("[stellun] ask research empty");
             }
@@ -161,17 +194,10 @@ export const Route = createFileRoute("/api/ask")({
           verdict.scopeHint,
         );
 
-        // Plain-text answer when the language model cannot reply.
+        // Prefer a clean source layout over "model failed" when search worked.
         const researchFallback = () => {
           if (researchBlock.trim()) {
-            return [
-              "Stellun AI could not complete a full model reply just now.",
-              "Here is what trusted agency sources returned for your question:",
-              "",
-              researchBlock.trim(),
-              "",
-              "Open the linked pages for full detail, or retry in a moment for a structured explanation.",
-            ].join("\n");
+            return formatResearchAnswer(researchBlock);
           }
           return (
             "Stellun AI could not reach a language model right now. " +

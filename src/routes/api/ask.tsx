@@ -9,11 +9,15 @@
 //
 // Logic lives in src/lib/domain/ask (pure) and src/lib/ask-*.server.ts.
 import { createFileRoute } from "@tanstack/react-router";
-import { parseAskRequest } from "@/lib/domain/ask/request";
-import { checkQuestion, REFUSAL_LINE } from "@/lib/domain/ask/scope";
-import { buildSystemPrompt } from "@/lib/domain/ask/prompt";
-import { extractNoradFromText, needsExternalSearch } from "@/lib/domain/ask/intent";
-import { OFFICIAL_DOMAINS } from "@/lib/domain/ask/search";
+import {
+  checkQuestion,
+  extractNoradFromText,
+  needsExternalSearch,
+  parseAskRequest,
+  REFUSAL_LINE,
+} from "@/lib/domain/ask-policy";
+import { buildSystemPrompt } from "@/lib/domain/ask-prompt";
+import { OFFICIAL_DOMAINS } from "@/lib/domain/ask-sources";
 import { overLimit, verifyCaller } from "@/lib/ask-auth.server";
 import { liveContext, objectContextFromNorad } from "@/lib/ask-context.server";
 import { officialDomainSearch } from "@/lib/ask-search.server";

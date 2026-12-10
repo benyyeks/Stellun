@@ -1,6 +1,7 @@
 // Official-domain web snippets for Stellun AI. Server only.
-// Fetch and cache here. Parsing, host filtering, and formatting are in
-// src/lib/domain/ask-sources.ts so they can be tested without network access.
+// Prefer SerpAPI when SERPAPI_API_KEY (or SERP_API_KEY / SERPAPI_KEY) is set.
+// Fall back to DuckDuckGo HTML only when SerpAPI is unavailable or returns nothing.
+// Host filtering and formatting live in ask-sources / serpapi modules.
 
 import { ASK_LIMITS } from "@/lib/domain/ask-policy";
 import {
@@ -9,6 +10,10 @@ import {
   formatSnippets,
   parseSearchHtml,
 } from "@/lib/domain/ask-sources";
+import {
+  formatWebResearchContext,
+  searchSerpApi,
+} from "@/lib/serpapi.server";
 
 type CacheEntry = { at: number; text: string };
 const cache = new Map<string, CacheEntry>();
@@ -17,7 +22,8 @@ function cacheKey(question: string): string {
   return question.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 160);
 }
 
-async function fetchOfficialSnippets(question: string): Promise<string> {
+/** DuckDuckGo HTML scrape (no API key). Last-resort fallback. */
+async function fetchDuckDuckGoSnippets(question: string): Promise<string> {
   const url =
     "https://html.duckduckgo.com/html/?q=" +
     encodeURIComponent(buildOfficialQuery(question));
@@ -34,6 +40,32 @@ async function fetchOfficialSnippets(question: string): Promise<string> {
   } catch {
     return "";
   }
+}
+
+async function fetchOfficialSnippets(question: string): Promise<string> {
+  // 1) SerpAPI when configured — this is what increments your SerpAPI usage.
+  try {
+    const serp = await searchSerpApi(question);
+    if (serp.length > 0) {
+      const text = formatWebResearchContext(serp);
+      if (text) {
+        console.info("[stellun] search: SerpAPI hits=", serp.length);
+        return text;
+      }
+    }
+  } catch (err) {
+    console.warn("[stellun] search: SerpAPI error", err);
+  }
+
+  // 2) Free HTML fallback (does not use SerpAPI quota).
+  const ddg = await fetchDuckDuckGoSnippets(question);
+  if (ddg) {
+    console.info("[stellun] search: DuckDuckGo fallback used");
+    return ddg;
+  }
+
+  console.warn("[stellun] search: no official-domain results for", question.slice(0, 80));
+  return "";
 }
 
 /**

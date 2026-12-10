@@ -132,9 +132,26 @@ export const Route = createFileRoute("/api/ask")({
         }
 
         const needsWeb = needsExternalSearch(parsed.latestUser);
+        console.info(
+          "[stellun] ask needsWeb=",
+          needsWeb,
+          "q=",
+          parsed.latestUser.slice(0, 80),
+        );
+
+        let researchBlock = "";
         if (needsWeb) {
-          const extra = await officialDomainSearch(parsed.latestUser);
-          if (extra) context = context + "\n\n" + extra;
+          try {
+            researchBlock = await officialDomainSearch(parsed.latestUser);
+            if (researchBlock) {
+              context = context + "\n\n" + researchBlock;
+              console.info("[stellun] ask research chars=", researchBlock.length);
+            } else {
+              console.warn("[stellun] ask research empty");
+            }
+          } catch (err) {
+            console.warn("[stellun] ask research failed", err);
+          }
         }
 
         const system = buildSystemPrompt(
@@ -143,6 +160,24 @@ export const Route = createFileRoute("/api/ask")({
           parsed.book,
           verdict.scopeHint,
         );
+
+        // Plain-text answer when the language model cannot reply.
+        const researchFallback = () => {
+          if (researchBlock.trim()) {
+            return [
+              "Stellun AI could not complete a full model reply just now.",
+              "Here is what trusted agency sources returned for your question:",
+              "",
+              researchBlock.trim(),
+              "",
+              "Open the linked pages for full detail, or retry in a moment for a structured explanation.",
+            ].join("\n");
+          }
+          return (
+            "Stellun AI could not reach a language model right now. " +
+            "Retry the same question in a minute, or open Launches and Mission Intelligence for live STELLUN data."
+          );
+        };
 
         // The paid web plugin is used only when enabled and search is needed.
         const webPlugin = process.env["OPENROUTER_WEB_PLUGIN"] === "1" && needsWeb;
@@ -161,17 +196,40 @@ export const Route = createFileRoute("/api/ask")({
           if (err instanceof DOMException && err.name === "AbortError") {
             return new Response(null, { status: 499 });
           }
-          return Response.json({ error: "assistant_unavailable" }, { status: 502 });
+          console.warn("[stellun] openRouterStream threw", err);
+          const text = researchFallback();
+          await save(text).catch(() => {});
+          return new Response(text, {
+            headers: {
+              "content-type": "text/plain; charset=utf-8",
+              "cache-control": "no-store",
+              "X-Stellun-Mode": "research-fallback",
+            },
+          });
         }
 
-        if (!result.ok) return upstreamError(result.status);
+        if (!result.ok) {
+          console.warn("[stellun] openRouterStream not ok status=", result.status);
+          const text = researchFallback();
+          await save(text).catch(() => {});
+          return new Response(text, {
+            headers: {
+              "content-type": "text/plain; charset=utf-8",
+              "cache-control": "no-store",
+              "X-Stellun-Mode": "research-fallback",
+            },
+          });
+        }
 
-        return new Response(deltaStream(result.body, save), {
-          headers: {
-            "content-type": "text/plain; charset=utf-8",
-            "cache-control": "no-store",
+        return new Response(
+          deltaStream(result.body, save, researchFallback()),
+          {
+            headers: {
+              "content-type": "text/plain; charset=utf-8",
+              "cache-control": "no-store",
+            },
           },
-        });
+        );
       },
     },
   },

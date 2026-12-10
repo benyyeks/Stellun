@@ -91,6 +91,60 @@ export async function openRouterStream(opts: {
   return { ok: false, status: lastStatus || 503 };
 }
 
+
+/**
+ * Non-streaming completion. Used when search context is present: free streaming
+ * models often return an empty body, while a short non-stream call still works.
+ */
+export async function openRouterComplete(opts: {
+  apiKey: string;
+  system: string;
+  messages: ModelMessage[];
+  signal: AbortSignal;
+  maxTokens?: number;
+}): Promise<string | null> {
+  const maxTokens = opts.maxTokens ?? Math.min(900, ASK_LIMITS.maxOutputTokens);
+  for (const model of modelCandidates()) {
+    try {
+      const upstream = await fetch(OPENROUTER_URL, {
+        method: "POST",
+        signal: opts.signal,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + opts.apiKey,
+          "HTTP-Referer": "https://stellun.space",
+          "X-OpenRouter-Title": "STELLUN",
+        },
+        body: JSON.stringify({
+          model,
+          stream: false,
+          max_tokens: maxTokens,
+          messages: [{ role: "system", content: opts.system }, ...opts.messages],
+        }),
+      });
+      if (!upstream.ok) {
+        console.warn("[stellun] OpenRouter complete status", upstream.status, model);
+        if (upstream.status === 402 || upstream.status === 429 || upstream.status >= 500) {
+          continue;
+        }
+        return null;
+      }
+      const json = (await upstream.json()) as {
+        choices?: { message?: { content?: unknown } }[];
+      };
+      const content = json.choices?.[0]?.message?.content;
+      if (typeof content === "string" && content.trim()) {
+        console.info("[stellun] OpenRouter complete ok model=", model);
+        return content.trim();
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") throw err;
+      console.warn("[stellun] OpenRouter complete error", model, err);
+    }
+  }
+  return null;
+}
+
 /**
  * Pass the model's text stream to the client and save the full reply when the
  * stream ends. Only the text deltas are forwarded.

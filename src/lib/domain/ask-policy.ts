@@ -252,6 +252,14 @@ export function needsExternalSearch(question: string): boolean {
   ) {
     return true;
   }
+  // Recent launches and national spaceflight news.
+  if (
+    /\b(isro|indian space|satellite (just )?launched|just launched|new satellite|pslv|gslv|falcon 9 launch)\b/.test(
+      q,
+    )
+  ) {
+    return true;
+  }
   // Agencies and regulators (learning-level questions).
   if (
     /\b(faa|faan|easa|icao|ncaa|nasa|esa|isro|jaxa|civil aviation|aviation authority)\b/.test(

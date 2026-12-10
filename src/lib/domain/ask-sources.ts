@@ -20,6 +20,7 @@ export const OFFICIAL_DOMAINS = [
   "celestrak.org",
   "faa.gov",
   "icao.int",
+  "isro.gov.in",
   "easa.europa.eu",
 ] as const;
 
@@ -32,7 +33,7 @@ const MAX_HITS = 5;
 export function buildOfficialQuery(question: string): string {
   return (
     question.slice(0, 120) +
-    " (site:nasa.gov OR site:esa.int OR site:noaa.gov OR site:faa.gov OR site:icao.int)"
+    " (site:nasa.gov OR site:esa.int OR site:noaa.gov OR site:faa.gov OR site:icao.int OR site:isro.gov.in)"
   );
 }
 

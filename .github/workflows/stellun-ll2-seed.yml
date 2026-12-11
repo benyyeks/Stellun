@@ -1,14 +1,14 @@
 # STELLUN — Launch Library seed (runs on GitHub, NOT Cloudflare Worker)
-# Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+# Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 # Optional: LAUNCH_LIBRARY_TOKEN
 
 name: Stellun LL2 seed
 
 on:
   schedule:
-    # Upcoming every 2 hours (safe for free LL2)
+    # Upcoming every 2 hours
     - cron: "15 */2 * * *"
-    # Past launches every 2 hours (replays are posted after liftoff)
+    # Past launches every 2 hours (offset so they never share a minute)
     - cron: "40 */2 * * *"
   workflow_dispatch:
     inputs:
@@ -21,6 +21,13 @@ on:
           - "both"
           - "upcoming"
           - "past"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stellun-ll2-seed
+  cancel-in-progress: false
 
 jobs:
   seed:
@@ -36,20 +43,21 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
+
+          # Correct expansion (broken copies used "\( {VAR" and always looked empty)
           if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
             echo "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
+            echo "Add both under Repo → Settings → Secrets and variables → Actions"
+            echo "Names must be exactly: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY"
             exit 1
           fi
           SUPABASE_URL="${SUPABASE_URL%/}"
-          SUPABASE_URL="${SUPABASE_URL%%/rest/v1*}"
-          if [[ "$SUPABASE_URL" != http://* && "$SUPABASE_URL" != https://* ]]; then
-            echo "SUPABASE_URL must be an absolute URL such as https://project.supabase.co"
-            exit 1
-          fi
 
           if [ -z "${MODE}" ]; then
+            # Match the two schedule expressions above
             case "${SCHEDULE}" in
-              "40 */2 * * *") MODE=past ;;
+              "40 "*) MODE=past ;;
+              "15 "*) MODE=upcoming ;;
               *) MODE=upcoming ;;
             esac
           fi
@@ -58,15 +66,13 @@ jobs:
           python3 <<'PY'
           import json, os, urllib.request, urllib.error, datetime
 
-          BASE = os.environ["SUPABASE_URL"].rstrip("/").split("/rest/v1", 1)[0]
-          if not BASE.startswith(("http://", "https://")):
-              raise SystemExit("SUPABASE_URL must be an absolute http(s) URL")
+          BASE = os.environ["SUPABASE_URL"].rstrip("/")
           KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
           TOKEN = (os.environ.get("LL2_TOKEN") or "").strip()
           MODE = os.environ.get("MODE") or "both"
 
           def js_cache_key(endpoint: str) -> str:
-              s = endpoint
+              s = "{}"
               h = 5381
               for ch in s:
                   h = (h * 33) ^ ord(ch)
@@ -82,54 +88,30 @@ jobs:
               while n:
                   n, r = divmod(n, 36)
                   out.append(chars[r])
-              return f"{endpoint}:{''.join(reversed(out))}"
+              return f"{endpoint}:" + "".join(reversed(out))
 
-          def http_json(url, headers=None, timeout=45):
-              req = urllib.request.Request(url, headers=headers or {})
+          def http_json(url: str, headers: dict | None = None, method: str = "GET", data: bytes | None = None, timeout: int = 60):
+              req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
               with urllib.request.urlopen(req, timeout=timeout) as r:
-                  return json.loads(r.read().decode())
-
-          def sb_upsert(table: str, rows: list, on_conflict: str):
-              if not rows:
-                  return
-              body = json.dumps(rows).encode()
-              req = urllib.request.Request(
-                  f"{BASE}/rest/v1/{table}?on_conflict={on_conflict}",
-                  data=body,
-                  method="POST",
-                  headers={
-                      "apikey": KEY,
-                      "Authorization": f"Bearer {KEY}",
-                      "Content-Type": "application/json",
-                      "Prefer": "resolution=merge-duplicates,return=minimal",
-                  },
-              )
-              try:
-                  with urllib.request.urlopen(req, timeout=60) as r:
-                      print(table, "upsert", r.status)
-              except urllib.error.HTTPError as e:
-                  err = e.read().decode()[:500]
-                  raise SystemExit(f"Supabase {table} failed {e.code}: {err}")
+                  body = r.read().decode("utf-8", errors="replace")
+                  if not body:
+                      return {}
+                  return json.loads(body)
 
           def ll2(url: str):
-              headers = {
-                  "User-Agent": "STELLUN-LL2-seed/1.0 (GitHub Actions; https://stellun.space)",
-                  "Accept": "application/json",
-              }
-              if len(TOKEN) >= 16:
+              headers = {"User-Agent": "STELLUN-GitHub-LL2/1.0", "Accept": "application/json"}
+              if TOKEN:
                   headers["Authorization"] = f"Token {TOKEN}"
               try:
-                  return http_json(url, headers=headers)
+                  return http_json(url, headers=headers, timeout=45)
               except urllib.error.HTTPError as e:
                   if e.code in (401, 403) and TOKEN:
-                      print("Token rejected; retry public")
                       headers.pop("Authorization", None)
-                      return http_json(url, headers=headers)
+                      return http_json(url, headers=headers, timeout=45)
                   if e.code == 429:
-                      print("429 — wait 5s and retry once")
                       import time
-                      time.sleep(5)
-                      return http_json(url, headers=headers)
+                      time.sleep(8)
+                      return http_json(url, headers=headers, timeout=45)
                   raise
 
           def normalize(ll: dict) -> dict:
@@ -164,39 +146,45 @@ jobs:
                       "name": r.get("name"),
                       "net": r.get("net"),
                       "status": status,
-                      "launch_service_provider": {
-                          "name": r.get("lsp_name") or lsp.get("name") or ""
-                      },
-                      "rocket": {"configuration": {"full_name": full}},
-                      "mission": {
-                          "type": r.get("mission_type") or mission.get("type"),
-                          "description": r.get("mission_description") or mission.get("description"),
-                          "orbit": {"name": orbit_name},
-                      },
-                      "pad": {
-                          "name": pad.get("name"),
-                          "location": {"name": loc.get("name") or r.get("pad_location")},
-                          "country_code": pad.get("country_code"),
-                      },
                       "image": image,
-                      "webcast_live": bool(r.get("webcast_live")),
-                      "vidURLs": vids,
+                      "vidURLs": vids if isinstance(vids, list) else [],
+                      "rocket": {"configuration": {"full_name": full}} if full else rocket,
+                      "mission": mission,
+                      "orbit": {"name": orbit_name} if orbit_name else orbit,
+                      "pad": pad,
+                      "launch_service_provider": lsp,
+                      "location": loc,
                   })
-              return {
-                  "count": ll.get("count", len(results)),
-                  "next": None,
-                  "previous": None,
-                  "results": results,
-              }
+              return {"results": results, "count": len(results)}
 
-          def write_kind(kind: str, payload: dict, ttl: int, endpoint: str):
-              cache_key = js_cache_key(endpoint)
+          def sb_upsert(table: str, rows: list, on_conflict: str):
+              if not rows:
+                  print(table, "no rows")
+                  return
+              url = f"{BASE}/rest/v1/{table}?on_conflict={on_conflict}"
+              data = json.dumps(rows).encode()
+              req = urllib.request.Request(
+                  url,
+                  data=data,
+                  method="POST",
+                  headers={
+                      "apikey": KEY,
+                      "Authorization": f"Bearer {KEY}",
+                      "Content-Type": "application/json",
+                      "Prefer": "resolution=merge-duplicates,return=minimal",
+                  },
+              )
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  print(table, "upsert", r.status, "rows", len(rows))
+
+          def write_kind(kind: str, payload: dict, ttl: int, cache_endpoint: str):
               now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+              cache_key = js_cache_key(cache_endpoint)
               sb_upsert(
                   "api_cache",
                   [{
                       "cache_key": cache_key,
-                      "endpoint": endpoint,
+                      "endpoint": cache_endpoint,
                       "payload": payload,
                       "fetched_at": now,
                       "ttl_seconds": ttl,
@@ -204,14 +192,16 @@ jobs:
                   "cache_key",
               )
               rows = []
-              for r in payload.get("results") or []:
-                  st = r.get("status") or {}
+              for r in (payload.get("results") or []):
+                  rid = r.get("id")
+                  if not rid:
+                      continue
                   rows.append({
-                      "id": str(r.get("id")),
+                      "id": str(rid),
                       "name": r.get("name"),
                       "net": r.get("net"),
-                      "status": st.get("abbrev") or st.get("name"),
-                      "provider": (r.get("launch_service_provider") or {}).get("name"),
+                      "status": (r.get("status") or {}).get("name") if isinstance(r.get("status"), dict) else r.get("status"),
+                      "provider": ((r.get("launch_service_provider") or {}).get("name")),
                       "rocket": ((r.get("rocket") or {}).get("configuration") or {}).get("full_name"),
                       "image": r.get("image"),
                       "video_urls": r.get("vidURLs") or [],
@@ -223,8 +213,6 @@ jobs:
               print(kind, "rows", len(rows), "cache", cache_key)
 
           def mark_stale_upcoming(current_ids: list):
-              # Launches that have left the upcoming list and are past their NET move to "past",
-              # so a stored upcoming copy (without its replay) is never served as upcoming.
               import urllib.parse
               now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
               url = f"{BASE}/rest/v1/launches?kind=eq.upcoming&net=lt.{urllib.parse.quote(now_iso, safe='')}"

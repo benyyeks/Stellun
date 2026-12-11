@@ -1,9 +1,5 @@
-# STELLUN staggered feeds.
-# Scheduled: one slot per run from a 14-slot rotation keyed on the clock (every 15 minutes),
-# so each slot comes round every 3.5 hours.
-# Manual: pick a slot from the dropdown, or auto for the normal rotation.
-# CelesTrak groups and Mars are fetched by "Stellun CelesTrak ingest" (every 2 hours); the ISS has its own workflow.
-# Secrets: STELLUN_CRON_SECRET, STELLUN_SITE_URL (= https://stellun.space)
+# STELLUN staggered feeds (Worker). One slot per run.
+# Secrets: STELLUN_CRON_SECRET, STELLUN_SITE_URL
 
 name: Stellun feed refresh
 
@@ -74,5 +70,5 @@ jobs:
             -H "Content-Type: application/json" \
             "${BASE}/api/public/refresh?slot=${SLOT}")
           echo "$BODY"
-          echo "$BODY" | grep -q '"ok":true\|"ok": true' || exit 1
+          echo "$BODY" | grep -qE '"ok"[[:space:]]*:[[:space:]]*true' || exit 1
           echo OK

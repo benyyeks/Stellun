@@ -3,6 +3,7 @@
 // grounds answers in live STELLUN telemetry and enforces the space-only
 // scope. Replies stream token by token.
 import { useEffect, useRef, useState } from "react";
+import { composerEnterSends, useAutosizeTextarea } from "@/hooks/use-autosize-textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { AnswerText } from "@/components/site/answer-text";
 import { createFileRoute } from "@tanstack/react-router";
@@ -102,6 +103,8 @@ function AskPage() {
   const [level, setLevel] = useState<string>("curious beginner");
   const abortRef = useRef<AbortController | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  useAutosizeTextarea(composerRef, input);
   const stickRef = useRef(true);
 
   const history = useAskHistory();
@@ -607,11 +610,18 @@ function AskPage() {
             <label htmlFor="ask-input" className="sr-only">
               Your question
             </label>
-            <input
+            <textarea
               id="ask-input"
-              type="text"
+              ref={composerRef}
+              rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (composerEnterSends(e)) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder={
                 mode === "quiz"
                   ? "Ask a follow-up, or request the answers..."

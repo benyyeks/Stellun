@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useAskHistory, type AskMsg } from "@/lib/client/ask-history";
 import { AnswerText } from "@/components/site/answer-text";
+import { composerEnterSends, useAutosizeTextarea } from "@/hooks/use-autosize-textarea";
 
 const KEY = "stellun-widget-conversation";
 const NEAR_BOTTOM_PX = 72;
@@ -32,6 +33,8 @@ export function AskWidget() {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  useAutosizeTextarea(composerRef, input);
   const abortRef = useRef<AbortController | null>(null);
   const stickRef = useRef(true);
   const onAsk = path.startsWith("/ask");
@@ -290,16 +293,17 @@ export function AskWidget() {
                 }}
               >
                 <textarea
+                  ref={composerRef}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (composerEnterSends(e)) {
                       e.preventDefault();
                       void send();
                     }
                   }}
                   placeholder="Mission, orbit, weather, calculation…"
-                  rows={2}
+                  rows={1}
                   aria-label="Your question"
                   disabled={streaming}
                 />

@@ -185,7 +185,8 @@ export function buildFlowModel(solution: SolverOutput, kind: FlowKind): FlowFram
   const cond = solution.conditions;
   const re = reynolds(cond);
   const alphaDeg = cond.alphaDeg;
-  const cd = solution.panel.cdEstimate;
+  // Wake strength for the picture only. Bluff bodies report no drag value, so a fixed visual constant is used here.
+  const cd = Number.isFinite(solution.panel.cdEstimate) ? solution.panel.cdEstimate : 1.05;
   const speed = (cond.freestreamMs / Math.max(cond.chordM, 1e-6)) * DISPLAY_TIME_SCALE;
   const normals = outwardNormals(body);
 

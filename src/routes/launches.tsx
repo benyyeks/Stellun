@@ -8,7 +8,7 @@ import { FeedError, EmptyState } from "@/components/site/data-state";
 import { SkeletonImage } from "@/components/site/skeleton-image";
 import { PastLaunches } from "@/components/launches/past-launches";
 import { useNow } from "@/hooks/use-now";
-import { launchStream, type LaunchStream } from "@/lib/domain/launch-live";
+import { formatElapsed, launchStream, type LaunchStream } from "@/lib/domain/launch-live";
 import { PageHeroSkeleton, StatGridSkeleton, LaunchListSkeleton } from "@/components/site/page-skeleton";
 
 export const Route = createFileRoute("/launches")({
@@ -211,17 +211,26 @@ function LaunchWatch({
       ) : (
         <div className={className} style={{ minHeight: 160, background: "rgba(0,0,0,0.25)" }} />
       )}
-      <button
-        type="button"
-        className="btn btn-primary btn-sm"
-        style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}
-        onClick={() => {
-          if (stream.embedUrl) setOpen(true);
-          // No window.open — stay inside STELLUN when embed exists
-        }}
-      >
-        Watch live
-      </button>
+      {stream.embedUrl ? (
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}
+          onClick={() => setOpen(true)}
+        >
+          Watch live
+        </button>
+      ) : (
+        <a
+          className="btn btn-primary btn-sm"
+          style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}
+          href={stream.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Watch live
+        </a>
+      )}
     </div>
   );
 }
@@ -286,15 +295,6 @@ function shouldFeaturePair(a: Launch, b: Launch, nowMs: number): boolean {
   return true;
 }
 
-function elapsedLabel(ms: number): string {
-  const total = Math.floor(ms / 1000);
-  const hrs = Math.floor(total / 3600);
-  const mins = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-  return hrs > 0
-    ? `T+ \( {hrs}: \){pad2(mins)}:${pad2(secs)}`
-    : `T+ \( {pad2(mins)}: \){pad2(secs)}`;
-}
 // Ticking countdown; clock-dependent, so it renders only after hydration.
 function Countdown({ net, status = "" }: { net: string; status?: string }) {
   const [now, setNow] = useState<number | null>(null);
@@ -324,7 +324,7 @@ function Countdown({ net, status = "" }: { net: string; status?: string }) {
     return (
       <div className={`countdown-live countdown-${state.tone}`} role="status">
         <div className="countdown-liftoff">{state.label}</div>
-        <div className="countdown-elapsed">{elapsedLabel(-diff)}</div>
+        <div className="countdown-elapsed">{formatElapsed(-diff)}</div>
         <div className="countdown-outcome">{state.note}</div>
       </div>
     );

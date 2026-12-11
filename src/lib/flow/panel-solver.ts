@@ -117,7 +117,7 @@ function pointInPoly(x: number, y: number, poly: Point2[]): boolean {
 }
 
 /** Above this many nodes the contour is resampled: the solve cost grows with the cube of the count. */
-const MAX_PANELS = 180;
+const MAX_PANELS = 400;
 
 export function limitPanels(nodes: Point2[]): Point2[] {
   if (nodes.length <= MAX_PANELS) return nodes;
@@ -181,35 +181,52 @@ export function panelPsi(px: number, py: number, p: Panel): number {
   return -(F(xl) - F(xl - p.len)) / (4 * Math.PI);
 }
 
-/** Gaussian elimination with partial pivoting. */
+/**
+ * Gaussian elimination with partial pivoting, on a flat typed array (same arithmetic as before, faster).
+ */
 export function solveLinear(M: number[][], rhs: number[]): number[] {
   const n = rhs.length;
-  const A: number[][] = M.map((row, i) => [...row, rhs[i] ?? 0]);
+  const w = n + 1;
+  const A = new Float64Array(n * w);
+  for (let i = 0; i < n; i++) {
+    const row = M[i]!;
+    for (let j = 0; j < n; j++) A[i * w + j] = row[j] ?? 0;
+    A[i * w + n] = rhs[i] ?? 0;
+  }
   for (let k = 0; k < n; k++) {
     let piv = k;
+    let best = Math.abs(A[k * w + k]!);
     for (let r = k + 1; r < n; r++) {
-      if (Math.abs(A[r]![k]!) > Math.abs(A[piv]![k]!)) piv = r;
+      const v = Math.abs(A[r * w + k]!);
+      if (v > best) {
+        best = v;
+        piv = r;
+      }
     }
-    const tmp = A[k]!;
-    A[k] = A[piv]!;
-    A[piv] = tmp;
-    const rowK = A[k]!;
-    const pivot = rowK[k]!;
+    if (piv !== k) {
+      for (let c = 0; c <= n; c++) {
+        const t = A[k * w + c]!;
+        A[k * w + c] = A[piv * w + c]!;
+        A[piv * w + c] = t;
+      }
+    }
+    const pivot = A[k * w + k]!;
     if (Math.abs(pivot) < 1e-14) continue;
+    const kb = k * w;
     for (let r = k + 1; r < n; r++) {
-      const rowR = A[r]!;
-      const f = rowR[k]! / pivot;
+      const rb = r * w;
+      const f = A[rb + k]! / pivot;
       if (f === 0) continue;
-      for (let c = k; c <= n; c++) rowR[c] = rowR[c]! - f * rowK[c]!;
+      for (let c = k; c <= n; c++) A[rb + c] = A[rb + c]! - f * A[kb + c]!;
     }
   }
   const x = new Array<number>(n).fill(0);
   for (let i = n - 1; i >= 0; i--) {
-    const row = A[i]!;
-    let s = row[n]!;
-    for (let c = i + 1; c < n; c++) s -= row[c]! * x[c]!;
-    const d = row[i]!;
-    x[i] = Math.abs(d) < 1e-14 ? 0 : s / d;
+    const ib = i * w;
+    let sum = A[ib + n]!;
+    for (let c = i + 1; c < n; c++) sum -= A[ib + c]! * x[c]!;
+    const d = A[ib + i]!;
+    x[i] = Math.abs(d) < 1e-14 ? 0 : sum / d;
   }
   return x;
 }
@@ -380,6 +397,7 @@ export function solveFlow(
   const speedRatio = gamma.map((g) => Math.abs(g));
   const midpoints = panels.map((p) => ({ x: p.mx, y: p.my }));
   const code = String(profile.params["naca"] ?? "0012");
+  const isEdited = code === "custom";
   const thickness = Number(profile.params["thickness"] ?? (parseInt(code.slice(2), 10) / 100) ?? 0.12) || 0.12;
   let separated = isBluff;
   if (isAirfoil) {
@@ -391,8 +409,9 @@ export function solveFlow(
   let cdEstimate = 0.01;
   let cdMethod = "fallback";
   if (isBluff) {
-    cdEstimate = 1.05;
-    cdMethod = "bluff-body reference Cd ≈ 1.05 (fixed, not computed)";
+    // No drag model for bluff bodies in this lab. Nothing is reported, so no fixed value leaks into results.
+    cdEstimate = Number.NaN;
+    cdMethod = "Drag is not computed for bluff bodies in this lab. Lift, pressure and the wake are shown; no drag value is reported.";
   } else {
     const sy = squireYoungCd(midpoints, speedRatio, conditions.chordM, conditions.freestreamMs, conditions.nu);
     const sep = separationPressureCd(speedRatio, alphaDeg, separated);
@@ -401,7 +420,7 @@ export function solveFlow(
   }
 
   const field = options.withField === false ? emptyField() : sampleField(panels, gamma, surface);
-  const ld = Math.abs(cdEstimate) > 1e-9 ? cl / cdEstimate : 0;
+  const ld = Number.isFinite(cdEstimate) && Math.abs(cdEstimate) > 1e-9 ? cl / cdEstimate : Number.NaN;
 
   const panel: PanelSolution = {
     cl,
@@ -412,7 +431,7 @@ export function solveFlow(
     midpoints,
     speedRatio,
     separated,
-    alphaL0Deg: isAirfoil ? nacaAlphaL0Deg(code) : 0,
+    alphaL0Deg: isAirfoil ? (isEdited ? Number.NaN : nacaAlphaL0Deg(code)) : 0,
     cdMethod,
     assumptions: [
       "Lift: constant-strength vortex panels with the Kutta condition; CL = −2Γ/c (Kutta–Joukowski)",

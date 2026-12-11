@@ -3,12 +3,22 @@
  */
 import type { FlowKind, FlowProfile, Point2 } from "./types";
 
-/** NACA 4-digit. Order: TE → upper → LE → lower → TE. */
-export function naca4Points(code: string, nPoints = 100): Point2[] {
-  const c = code.replace(/\D/g, "").padStart(4, "0").slice(0, 4);
-  const m = Number(c[0]) / 100;
-  const p = Number(c[1]) / 10;
-  const t = Number(c.slice(2)) / 100;
+/** Points per airfoil side. 200 gives 400 panels (the solver's target). */
+export const AIRFOIL_SIDE_POINTS = 200;
+/** Points on a closed bluff body. 400 panels. */
+export const BODY_POINTS = 400;
+
+/**
+ * NACA 4-digit outline from camber m, camber position p and thickness t (all fractions of chord).
+ * Order: TE → upper → LE → lower → TE. nPerSide points on each side (about 2·nPerSide panels).
+ */
+export function naca4FromParams(
+  params: { camber: number; camberLoc: number; thickness: number },
+  nPerSide = 100,
+): Point2[] {
+  const m = params.camber;
+  const p = params.camberLoc;
+  const t = params.thickness;
 
   const yt = (x: number) => {
     return (
@@ -38,8 +48,8 @@ export function naca4Points(code: string, nPoints = 100): Point2[] {
 
   const upper: Point2[] = [];
   const lower: Point2[] = [];
-  for (let i = 0; i <= nPoints; i++) {
-    const beta = (Math.PI * i) / nPoints;
+  for (let i = 0; i <= nPerSide; i++) {
+    const beta = (Math.PI * i) / nPerSide;
     const x = (1 - Math.cos(beta)) / 2;
     const th = yt(x);
     const { yc, dyc } = camber(x);
@@ -61,7 +71,16 @@ export function naca4Points(code: string, nPoints = 100): Point2[] {
   return pts;
 }
 
-export function ellipsePoints(axisRatio: number, nPoints = 120): Point2[] {
+/** NACA 4-digit from the code string (for example "2412"). */
+export function naca4Points(code: string, nPoints = 100): Point2[] {
+  const c = code.replace(/\D/g, "").padStart(4, "0").slice(0, 4);
+  return naca4FromParams(
+    { camber: Number(c[0]) / 100, camberLoc: Number(c[1]) / 10, thickness: Number(c.slice(2)) / 100 },
+    nPoints,
+  );
+}
+
+export function ellipsePoints(axisRatio: number, nPoints = BODY_POINTS): Point2[] {
   const a = 0.5;
   const b = 0.5 / Math.max(axisRatio, 0.2);
   const pts: Point2[] = [];
@@ -72,7 +91,7 @@ export function ellipsePoints(axisRatio: number, nPoints = 120): Point2[] {
   return pts;
 }
 
-export function cylinderPoints(nPoints = 120): Point2[] {
+export function cylinderPoints(nPoints = BODY_POINTS): Point2[] {
   return ellipsePoints(1, nPoints);
 }
 
@@ -85,8 +104,16 @@ export function profilePolyline(profile: FlowProfile): Point2[] {
     return pts;
   }
   const kind: FlowKind = profile.kind;
-  if (kind === "airfoil") return naca4Points(String(profile.params.naca ?? "0012"));
-  if (kind === "ellipse") return ellipsePoints(Number(profile.params.axis_ratio ?? 2));
+  if (kind === "airfoil") {
+    const camber = Number(profile.params["camber"]);
+    const loc = Number(profile.params["camber_loc"]);
+    const t = Number(profile.params["thickness"]);
+    if (Number.isFinite(camber) && Number.isFinite(loc) && Number.isFinite(t)) {
+      return naca4FromParams({ camber, camberLoc: loc, thickness: t }, AIRFOIL_SIDE_POINTS);
+    }
+    return naca4Points(String(profile.params["naca"] ?? "0012"), AIRFOIL_SIDE_POINTS);
+  }
+  if (kind === "ellipse") return ellipsePoints(Number(profile.params["axis_ratio"] ?? 2));
   if (kind === "cylinder") return cylinderPoints();
   return [
     { x: 0.2, y: -0.15 },

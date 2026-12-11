@@ -1,25 +1,24 @@
 /**
- * MATLAB-style plot builder for the flow lab.
- * Presets fill X/Y; Custom lets the user pick any compatible pair.
+ * Plot builder for the flow lab: presets, axes, series styling, surface splitting and tick placement.
+ * Pure: no React, no DOM.
  */
 
-export type PlotAxis =
-  | "alpha"
-  | "cl"
-  | "cd"
-  | "cm"
-  | "ld"
-  | "re"
-  | "cp"
-  | "x_c";
+export type PlotAxis = "alpha" | "cl" | "cd" | "cm" | "ld" | "re" | "cp" | "x_c";
+
+export type DashStyle = "solid" | "dash" | "dot" | "dashdot" | "longdash";
+export type MarkerShape = "circle" | "square" | "triangle" | "diamond" | "cross";
+
+export type SeriesStyle = { color: string; dash: DashStyle; marker: MarkerShape };
 
 export type PlotSeries = {
   id: string;
   label: string;
   color: string;
-  /** Dashed = past stall / not fully modelled */
-  dashed?: boolean;
+  dash: DashStyle;
+  marker: MarkerShape;
   points: { x: number; y: number }[];
+  /** Angle to emphasise (the current angle of attack). The nearest sample is drawn larger. */
+  highlightX?: number | undefined;
 };
 
 export type PlotSpec = {
@@ -48,73 +47,41 @@ export type PlotPreset = {
 };
 
 export const PLOT_PRESETS: PlotPreset[] = [
-  {
-    id: "lift_curve",
-    label: "Lift curve (Cl vs α)",
-    description: "Section lift against angle of attack",
-    x: "alpha",
-    y: "cl",
-  },
-  {
-    id: "drag_polar",
-    label: "Drag polar (Cd vs Cl)",
-    description: "Profile drag against lift",
-    x: "cd",
-    y: "cl",
-  },
-  {
-    id: "moment_curve",
-    label: "Moment curve (Cm vs α)",
-    description: "Quarter-chord pitching moment",
-    x: "alpha",
-    y: "cm",
-  },
-  {
-    id: "ld_curve",
-    label: "L/D vs α",
-    description: "Lift-to-drag efficiency",
-    x: "alpha",
-    y: "ld",
-  },
-  {
-    id: "cp_distribution",
-    label: "Pressure (Cp vs x/c)",
-    description: "Surface pressure at the current angle",
-    x: "x_c",
-    y: "cp",
-  },
-  {
-    id: "custom",
-    label: "Custom…",
-    description: "Choose X and Y yourself",
-    x: "alpha",
-    y: "cl",
-  },
+  { id: "lift_curve", label: "Lift curve (Cl vs α)", description: "Section lift against angle of attack", x: "alpha", y: "cl" },
+  { id: "drag_polar", label: "Drag polar (Cd vs Cl)", description: "Profile drag against lift. Not available for bluff bodies.", x: "cd", y: "cl" },
+  { id: "moment_curve", label: "Moment curve (Cm vs α)", description: "Quarter-chord pitching moment", x: "alpha", y: "cm" },
+  { id: "ld_curve", label: "L/D vs α", description: "Lift-to-drag efficiency. Not available for bluff bodies.", x: "alpha", y: "ld" },
+  { id: "cp_distribution", label: "Pressure (Cp vs x/c)", description: "Upper and lower surface pressure at the current angle", x: "x_c", y: "cp" },
+  { id: "custom", label: "Custom…", description: "Choose X and Y yourself", x: "alpha", y: "cl" },
 ];
 
-export const AXIS_META: Record<
-  PlotAxis,
-  { label: string; unit: string; invertY?: boolean }
-> = {
+export const AXIS_META: Record<PlotAxis, { label: string; unit: string; invertY?: boolean }> = {
   alpha: { label: "Angle of attack α", unit: "°" },
-  cl: { label: "Lift coefficient Cl", unit: "—" },
-  cd: { label: "Drag coefficient Cd", unit: "—" },
-  cm: { label: "Moment Cm (c/4)", unit: "—" },
-  ld: { label: "Lift-to-drag L/D", unit: "—" },
-  re: { label: "Reynolds number", unit: "—" },
-  cp: { label: "Pressure coefficient Cp", unit: "—", invertY: true },
-  x_c: { label: "Chord fraction x/c", unit: "—" },
+  cl: { label: "Lift coefficient Cl", unit: "" },
+  cd: { label: "Drag coefficient Cd", unit: "" },
+  cm: { label: "Moment Cm (c/4)", unit: "" },
+  ld: { label: "Lift-to-drag L/D", unit: "" },
+  re: { label: "Reynolds number", unit: "" },
+  cp: { label: "Pressure coefficient Cp", unit: "", invertY: true },
+  x_c: { label: "Chord fraction x/c", unit: "" },
 };
 
-export const SERIES_COLORS = [
-  "#2F6BFF",
-  "#D946EF",
-  "#059669",
-  "#F97316",
-  "#0891B2",
-  "#7C3AED",
-  "#DC2626",
+/**
+ * Each line gets its own colour, dash and marker. Colours are the Okabe–Ito colour-blind-safe set,
+ * so lines stay distinct for common colour-vision differences. Two lines never share all three.
+ */
+export const SERIES_STYLES: SeriesStyle[] = [
+  { color: "#0072B2", dash: "solid", marker: "circle" },
+  { color: "#D55E00", dash: "dash", marker: "square" },
+  { color: "#009E73", dash: "dot", marker: "triangle" },
+  { color: "#CC79A7", dash: "dashdot", marker: "diamond" },
+  { color: "#E69F00", dash: "longdash", marker: "cross" },
+  { color: "#56B4E9", dash: "solid", marker: "square" },
 ];
+
+export function styleForIndex(i: number): SeriesStyle {
+  return SERIES_STYLES[i % SERIES_STYLES.length]!;
+}
 
 export type SweepPoint = {
   alpha: number;
@@ -141,41 +108,112 @@ export function axisValue(p: SweepPoint, axis: PlotAxis): number {
     case "re":
       return p.re;
     default:
-      return 0;
+      return Number.NaN;
   }
 }
 
+const isFinitePt = (p: { x: number; y: number }) => Number.isFinite(p.x) && Number.isFinite(p.y);
+
+/** One series per sweep (for example the primary shape and the comparison shape). Non-finite points are dropped. */
 export function buildSweepSeries(
   sweeps: { id: string; label: string; points: SweepPoint[] }[],
   x: PlotAxis,
   y: PlotAxis,
+  currentAlpha?: number,
 ): PlotSeries[] {
-  return sweeps.map((s, i) => ({
-    id: s.id,
-    label: s.label,
-    color: SERIES_COLORS[i % SERIES_COLORS.length]!,
-    points: s.points.map((p) => ({
-      x: axisValue(p, x),
-      y: axisValue(p, y),
-    })),
-    // Mark whole series style; per-point dash handled in renderer via separated flag optional later
-    dashed: s.points.some((p) => p.separated && Math.abs(p.alpha) > 14),
-  }));
+  return sweeps.map((s, i) => {
+    const st = styleForIndex(i);
+    const points = s.points
+      .map((p) => ({ x: axisValue(p, x), y: axisValue(p, y) }))
+      .filter(isFinitePt)
+      .sort((a, b) => a.x - b.x);
+    return {
+      id: s.id,
+      label: s.label,
+      color: st.color,
+      dash: st.dash,
+      marker: st.marker,
+      points,
+      highlightX: x === "alpha" && currentAlpha !== undefined ? currentAlpha : undefined,
+    };
+  });
 }
 
+/**
+ * Splits a closed surface into its two arcs, upper and lower, each sorted by x.
+ * Works for airfoils (split at the leading edge) and closed bodies (split at the leftmost and rightmost points).
+ */
+export function splitSurfaces(
+  midpoints: { x: number; y: number }[],
+  cp: number[],
+): { upper: { x: number; y: number }[]; lower: { x: number; y: number }[] } {
+  const n = Math.min(midpoints.length, cp.length);
+  if (n < 4) return { upper: [], lower: [] };
+  let iMin = 0;
+  let iMax = 0;
+  for (let i = 1; i < n; i++) {
+    if (midpoints[i]!.x < midpoints[iMin]!.x) iMin = i;
+    if (midpoints[i]!.x > midpoints[iMax]!.x) iMax = i;
+  }
+  // Arc A runs forward from iMin to iMax (inclusive). Arc B runs forward from iMax to iMin (both ends excluded).
+  const arcA: number[] = [];
+  for (let i = iMin; ; i = (i + 1) % n) {
+    arcA.push(i);
+    if (i === iMax) break;
+  }
+  const arcB: number[] = [];
+  for (let i = (iMax + 1) % n; i !== iMin; i = (i + 1) % n) arcB.push(i);
+
+  const toPts = (idx: number[]) =>
+    idx.map((k) => ({ x: midpoints[k]!.x, y: cp[k]! })).sort((p, q) => p.x - q.x);
+  const meanY = (idx: number[]) => idx.reduce((s, k) => s + midpoints[k]!.y, 0) / Math.max(1, idx.length);
+  const aIsUpper = meanY(arcA) >= meanY(arcB);
+  return aIsUpper
+    ? { upper: toPts(arcA), lower: toPts(arcB) }
+    : { upper: toPts(arcB), lower: toPts(arcA) };
+}
+
+/** Upper and lower surface pressure as two separate, styled series. */
 export function buildCpSeries(
   midpoints: { x: number; y: number }[],
   cp: number[],
   label: string,
-): PlotSeries {
-  const pts: { x: number; y: number }[] = [];
-  for (let i = 0; i < cp.length; i++) {
-    pts.push({ x: midpoints[i]?.x ?? i / Math.max(1, cp.length - 1), y: cp[i]! });
+): PlotSeries[] {
+  const { upper, lower } = splitSurfaces(midpoints, cp);
+  const up = styleForIndex(0);
+  const lo = styleForIndex(1);
+  return [
+    { id: "cp-upper", label: `${label}: upper surface`, color: up.color, dash: up.dash, marker: up.marker, points: upper },
+    { id: "cp-lower", label: `${label}: lower surface`, color: lo.color, dash: lo.dash, marker: lo.marker, points: lower },
+  ];
+}
+
+/**
+ * "Nice" tick values (1, 2, 5 × 10ⁿ) covering [min, max]. The axis range is widened to the ticks,
+ * so gridlines fall on round numbers rather than on the data extent.
+ */
+export function niceTicks(min: number, max: number, target = 5): { ticks: number[]; lo: number; hi: number; step: number } {
+  let a = Number.isFinite(min) ? min : 0;
+  let b = Number.isFinite(max) ? max : 1;
+  if (!(b > a)) {
+    const pad = Math.abs(a) > 1e-9 ? Math.abs(a) * 0.1 : 1;
+    a -= pad;
+    b += pad;
   }
-  return {
-    id: "cp",
-    label,
-    color: SERIES_COLORS[0]!,
-    points: pts,
-  };
+  const raw = (b - a) / Math.max(1, target);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+  const lo = Math.floor(a / step + 1e-9) * step;
+  const hi = Math.ceil(b / step - 1e-9) * step;
+  const ticks: number[] = [];
+  const count = Math.round((hi - lo) / step);
+  for (let k = 0; k <= count; k++) ticks.push(Number((lo + k * step).toPrecision(12)));
+  return { ticks, lo: ticks[0]!, hi: ticks[ticks.length - 1]!, step };
+}
+
+/** Decimal places that a tick step needs, for labels. */
+export function decimalsForStep(step: number): number {
+  if (!(step > 0)) return 0;
+  return Math.min(4, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
 }

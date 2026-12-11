@@ -35,7 +35,7 @@ export function LibraryPanel({
   return (
     <div className="flow-panel">
       <div className="flow-panel-head">
-        <h2>Library</h2>
+        <h3>Library</h3>
         <span className="flow-meta">
           {catalogSource === "catalog" ? "Supabase" : "Local"}
         </span>

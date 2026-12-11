@@ -117,7 +117,7 @@ export function runsToCsv(runs: RunRecord[]): string {
     for (let i = 1; i < runs.length; i++) {
       const a = vals[0];
       const b = vals[i];
-      if (typeof a === "number" && typeof b === "number") {
+      if (typeof a === "number" && typeof b === "number" && Number.isFinite(a) && Number.isFinite(b)) {
         const d = deltaFrom(a, b);
         cells.push(`${d.abs >= 0 ? "+" : ""}${row.fmt(d.abs)}`, d.pct === null ? "" : `${d.pct >= 0 ? "+" : ""}${d.pct.toFixed(2)}`);
       } else {

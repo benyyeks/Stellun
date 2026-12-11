@@ -8,7 +8,7 @@ type Props = {
   onClear: () => void;
 };
 
-const signed = (x: number, digits: number) => `${x >= 0 ? "+" : ""}${x.toFixed(digits)}`;
+const signed = (x: number, digits: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${x.toFixed(digits)}` : "—");
 const fmt = (x: number, digits: number) => (Number.isFinite(x) ? x.toFixed(digits) : "—");
 
 /** Saved runs side by side. Results show the change from Run 1 (the first saved run). */
@@ -41,7 +41,7 @@ export function RunCompare({ runs, canSave, onSave, onRemove, onClear }: Props) 
   return (
     <section className="flow-compare glass glass-card" aria-label="Compare runs">
       <div className="flow-telemetry-bar">
-        <h2 className="flow-telemetry-title">Compare runs</h2>
+        <h3 className="flow-telemetry-title">Compare runs</h3>
         <span className="flow-meta">{runs.length} of {MAX_RUNS} saved</span>
       </div>
       <div className="flow-run-actions">

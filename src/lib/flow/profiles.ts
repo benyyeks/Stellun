@@ -4,117 +4,11 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { FlowKind, FlowProfile, Point2 } from "./types";
+import { LOCAL_FALLBACKS, localFlowFallbacks } from "./presets";
 
-const LOCAL_FALLBACKS: FlowProfile[] = [
-  {
-    id: "naca-0012",
-    slug: "naca-0012",
-    name: "NACA 0012",
-    kind: "airfoil",
-    family: "NACA 4-digit",
-    description: "Symmetric 12% thick airfoil. Good baseline for linear Cl–α checks.",
-    params: { naca: "0012", thickness: 0.12, camber: 0, camber_loc: 0 },
-    defaultChordM: 1,
-    tags: ["airfoil", "naca", "symmetric"],
-    source: "local",
-  },
-  {
-    id: "naca-2412",
-    slug: "naca-2412",
-    name: "NACA 2412",
-    kind: "airfoil",
-    family: "NACA 4-digit",
-    description: "Cambered 12% thick section. Common training airfoil.",
-    params: { naca: "2412", thickness: 0.12, camber: 0.02, camber_loc: 0.4 },
-    defaultChordM: 1,
-    tags: ["airfoil", "naca", "cambered"],
-    source: "local",
-  },
-  {
-    id: "naca-4412",
-    slug: "naca-4412",
-    name: "NACA 4412",
-    kind: "airfoil",
-    family: "NACA 4-digit",
-    description: "Higher camber 12% section for stronger lift at moderate α.",
-    params: { naca: "4412", thickness: 0.12, camber: 0.04, camber_loc: 0.4 },
-    defaultChordM: 1,
-    tags: ["airfoil", "naca", "cambered"],
-    source: "local",
-  },
-  {
-    id: "naca-0009",
-    slug: "naca-0009",
-    name: "NACA 0009",
-    kind: "airfoil",
-    family: "NACA 4-digit",
-    description: "Thin symmetric section. Early stall, low thickness drag.",
-    params: { naca: "0009", thickness: 0.09, camber: 0, camber_loc: 0 },
-    defaultChordM: 1,
-    tags: ["airfoil", "naca", "symmetric"],
-    source: "local",
-  },
-  {
-    id: "naca-0015",
-    slug: "naca-0015",
-    name: "NACA 0015",
-    kind: "airfoil",
-    family: "NACA 4-digit",
-    description: "Thicker symmetric section used on control surfaces and fins.",
-    params: { naca: "0015", thickness: 0.15, camber: 0, camber_loc: 0 },
-    defaultChordM: 1,
-    tags: ["airfoil", "naca", "symmetric"],
-    source: "local",
-  },
-  {
-    id: "naca-2415",
-    slug: "naca-2415",
-    name: "NACA 2415",
-    kind: "airfoil",
-    family: "NACA 4-digit",
-    description: "Cambered 15% section — training contrast to 2412.",
-    params: { naca: "2415", thickness: 0.15, camber: 0.02, camber_loc: 0.4 },
-    defaultChordM: 1,
-    tags: ["airfoil", "naca", "cambered"],
-    source: "local",
-  },
-  {
-    id: "naca-6409",
-    slug: "naca-6409",
-    name: "NACA 6409",
-    kind: "airfoil",
-    family: "NACA 4-digit",
-    description: "High-camber thin section (historical light aircraft).",
-    params: { naca: "6409", thickness: 0.09, camber: 0.06, camber_loc: 0.4 },
-    defaultChordM: 1,
-    tags: ["airfoil", "naca", "cambered"],
-    source: "local",
-  },
-  {
-    id: "cylinder",
-    slug: "cylinder",
-    name: "Circular cylinder",
-    kind: "cylinder",
-    family: "Canonical",
-    description: "Bluff body reference. Expect a large separated wake in real flow.",
-    params: { radius_ratio: 0.5 },
-    defaultChordM: 1,
-    tags: ["bluff", "cylinder"],
-    source: "local",
-  },
-  {
-    id: "ellipse-2-1",
-    slug: "ellipse-2-1",
-    name: "Ellipse 2:1",
-    kind: "ellipse",
-    family: "Canonical",
-    description: "Smooth elongated section. Useful contrast to a circular cylinder.",
-    params: { axis_ratio: 2.0 },
-    defaultChordM: 1,
-    tags: ["ellipse", "smooth"],
-    source: "local",
-  },
-];
+export { localFlowFallbacks };
+
+
 
 type DbRow = {
   id: string;
@@ -181,7 +75,7 @@ export async function loadFlowProfiles(): Promise<{
 
     if (error) {
       return {
-        profiles: LOCAL_FALLBACKS,
+        profiles: localFlowFallbacks(),
         source: "local",
         error: error.message,
       };
@@ -191,18 +85,16 @@ export async function loadFlowProfiles(): Promise<{
       .filter((p): p is FlowProfile => p !== null);
 
     if (rows.length === 0) {
-      return { profiles: LOCAL_FALLBACKS, source: "local" };
+      return { profiles: localFlowFallbacks(), source: "local" };
     }
     return { profiles: rows, source: "catalog" };
   } catch (e) {
     return {
-      profiles: LOCAL_FALLBACKS,
+      profiles: localFlowFallbacks(),
       source: "local",
       error: e instanceof Error ? e.message : "Catalog unavailable",
     };
   }
 }
 
-export function localFlowFallbacks(): FlowProfile[] {
-  return LOCAL_FALLBACKS.slice();
-}
+

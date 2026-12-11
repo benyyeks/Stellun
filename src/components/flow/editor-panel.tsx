@@ -16,7 +16,7 @@ type Props = {
   onShowStreamlines: (v: boolean) => void;
 };
 
-type Draft = AirSettings & { alphaDeg: number; freestreamMs: number; chordM: number };
+type Draft = AirSettings & { alphaDeg: number; freestreamMs: number };
 
 const fmt = (x: number, d: number) => (Number.isFinite(x) ? x.toFixed(d) : "—");
 
@@ -56,7 +56,6 @@ export function EditorPanel({
   const [draft, setDraft] = useState<Draft>(() => ({
     alphaDeg: conditions.alphaDeg,
     freestreamMs: conditions.freestreamMs,
-    chordM: conditions.chordM,
     altitudeFt: 0,
     tempC: 15,
     humidityPct: 0,
@@ -70,7 +69,6 @@ export function EditorPanel({
   const dirty =
     draft.alphaDeg !== conditions.alphaDeg ||
     draft.freestreamMs !== conditions.freestreamMs ||
-    draft.chordM !== conditions.chordM ||
     Math.abs(air.density - conditions.density) > 1e-4 ||
     Math.abs(air.nu - conditions.nu) > 1e-8;
 
@@ -80,7 +78,6 @@ export function EditorPanel({
         ...conditions,
         alphaDeg: draft.alphaDeg,
         freestreamMs: draft.freestreamMs,
-        chordM: draft.chordM,
         density: air.density,
         nu: air.nu,
       },
@@ -91,7 +88,7 @@ export function EditorPanel({
   return (
     <div className="flow-panel">
       <div className="flow-panel-head">
-        <h2>Tunnel controls</h2>
+        <h3>Tunnel controls</h3>
         <span className="flow-meta">Re {re > 0 ? re.toExponential(2) : "—"}</span>
       </div>
       <div className="flow-fields">
@@ -107,13 +104,6 @@ export function EditorPanel({
           value={draft.freestreamMs}
           step={2}
           onChange={(v) => setDraft({ ...draft, freestreamMs: v })}
-        />
-        <NumberStepper
-          label={<>Chord / scale ({fmt(draft.chordM, 2)} m)</>}
-          value={draft.chordM}
-          step={0.05}
-          decimals={2}
-          onChange={(v) => setDraft({ ...draft, chordM: v })}
         />
         <NumberStepper
           label={<>Altitude (ft) — {fmt(altitudeM, 0)} m</>}

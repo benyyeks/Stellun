@@ -1,14 +1,15 @@
-# STELLUN — Launch Library seed (runs on GitHub, NOT Cloudflare Worker)
-# Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
-# Optional: LAUNCH_LIBRARY_TOKEN
+# STELLUN — Launch Library seed (GitHub → LL2 → Supabase)
+# Required secrets (exact names):
+#   SUPABASE_URL
+#   SUPABASE_SERVICE_ROLE_KEY
+# Optional:
+#   LAUNCH_LIBRARY_TOKEN
 
 name: Stellun LL2 seed
 
 on:
   schedule:
-    # Upcoming every 2 hours
     - cron: "15 */2 * * *"
-    # Past launches every 2 hours (offset so they never share a minute)
     - cron: "40 */2 * * *"
   workflow_dispatch:
     inputs:
@@ -32,9 +33,9 @@ concurrency:
 jobs:
   seed:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
-      - name: Fetch LL2 and write Supabase
+      - name: Diagnose secrets and seed launches
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -44,75 +45,93 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Correct expansion (broken copies used "\( {VAR" and always looked empty)
-          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
-            echo "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
-            echo "Add both under Repo → Settings → Secrets and variables → Actions"
-            echo "Names must be exactly: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY"
+          echo "=== STELLUN LL2 diagnostics ==="
+          echo "Runner time (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "Event: ${GITHUB_EVENT_NAME:-unknown}"
+          echo "Schedule cron string: '${SCHEDULE:-}'"
+
+          if [ -z "${SUPABASE_URL:-}" ]; then
+            echo "FAIL: SUPABASE_URL is empty."
+            echo "Fix: Repo → Settings → Secrets and variables → Actions"
+            echo "Add secret name exactly: SUPABASE_URL"
+            echo "Value: https://YOUR_PROJECT.supabase.co  (no trailing slash required)"
             exit 1
           fi
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "FAIL: SUPABASE_SERVICE_ROLE_KEY is empty."
+            echo "Fix: add secret SUPABASE_SERVICE_ROLE_KEY = service_role key from Supabase → Project Settings → API"
+            exit 1
+          fi
+
+          echo "SUPABASE_URL present: yes (len=${#SUPABASE_URL})"
+          echo "SERVICE_ROLE key present: yes (len=${#SUPABASE_SERVICE_ROLE_KEY})"
+          if [ -n "${LL2_TOKEN:-}" ]; then
+            echo "LAUNCH_LIBRARY_TOKEN present: yes"
+          else
+            echo "LAUNCH_LIBRARY_TOKEN present: no (using free LL2 endpoint)"
+          fi
+
           SUPABASE_URL="${SUPABASE_URL%/}"
 
           if [ -z "${MODE}" ]; then
-            # Match the two schedule expressions above
             case "${SCHEDULE}" in
               "40 "*) MODE=past ;;
               "15 "*) MODE=upcoming ;;
-              *) MODE=upcoming ;;
+              *) MODE=both ;;
             esac
           fi
           echo "Mode=$MODE"
+          echo "=== end diagnostics; starting Python seed ==="
 
           python3 <<'PY'
-          import json, os, urllib.request, urllib.error, datetime
+          import json, os, urllib.request, urllib.error, datetime, sys
 
           BASE = os.environ["SUPABASE_URL"].rstrip("/")
           KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
           TOKEN = (os.environ.get("LL2_TOKEN") or "").strip()
           MODE = os.environ.get("MODE") or "both"
 
-          def js_cache_key(endpoint: str) -> str:
-              s = "{}"
-              h = 5381
-              for ch in s:
-                  h = (h * 33) ^ ord(ch)
-                  h = h & 0xFFFFFFFF
-                  if h >= 0x80000000:
-                      h -= 0x100000000
-              hu = h % 0x100000000
-              chars = "0123456789abcdefghijklmnopqrstuvwxyz"
-              out = []
-              n = hu
-              if n == 0:
-                  return f"{endpoint}:0"
-              while n:
-                  n, r = divmod(n, 36)
-                  out.append(chars[r])
-              return f"{endpoint}:" + "".join(reversed(out))
+          def die(msg: str, code: int = 1) -> None:
+              print("FAIL:", msg, file=sys.stderr)
+              sys.exit(code)
 
           def http_json(url: str, headers: dict | None = None, method: str = "GET", data: bytes | None = None, timeout: int = 60):
               req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
-              with urllib.request.urlopen(req, timeout=timeout) as r:
-                  body = r.read().decode("utf-8", errors="replace")
-                  if not body:
-                      return {}
-                  return json.loads(body)
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as r:
+                      body = r.read().decode("utf-8", errors="replace")
+                      return r.status, (json.loads(body) if body else {})
+              except urllib.error.HTTPError as e:
+                  err_body = e.read().decode("utf-8", errors="replace")[:500]
+                  raise RuntimeError(f"HTTP {e.code} for {url}: {err_body}") from e
+              except Exception as e:
+                  raise RuntimeError(f"Network error for {url}: {e}") from e
 
           def ll2(url: str):
-              headers = {"User-Agent": "STELLUN-GitHub-LL2/1.0", "Accept": "application/json"}
+              headers = {
+                  "User-Agent": "STELLUN-GitHub-LL2/1.1",
+                  "Accept": "application/json",
+              }
               if TOKEN:
                   headers["Authorization"] = f"Token {TOKEN}"
               try:
-                  return http_json(url, headers=headers, timeout=45)
-              except urllib.error.HTTPError as e:
-                  if e.code in (401, 403) and TOKEN:
+                  status, data = http_json(url, headers=headers, timeout=45)
+                  print("LL2 OK", status, url)
+                  return data
+              except RuntimeError as e:
+                  if TOKEN and "HTTP 401" in str(e) or TOKEN and "HTTP 403" in str(e):
                       headers.pop("Authorization", None)
-                      return http_json(url, headers=headers, timeout=45)
-                  if e.code == 429:
+                      status, data = http_json(url, headers=headers, timeout=45)
+                      print("LL2 OK without token", status)
+                      return data
+                  if "HTTP 429" in str(e):
                       import time
-                      time.sleep(8)
-                      return http_json(url, headers=headers, timeout=45)
-                  raise
+                      print("LL2 429 — wait 10s and retry once")
+                      time.sleep(10)
+                      status, data = http_json(url, headers=headers, timeout=45)
+                      print("LL2 OK after retry", status)
+                      return data
+                  die(str(e))
 
           def normalize(ll: dict) -> dict:
               results = []
@@ -159,7 +178,7 @@ jobs:
 
           def sb_upsert(table: str, rows: list, on_conflict: str):
               if not rows:
-                  print(table, "no rows")
+                  print(table, "no rows to upsert")
                   return
               url = f"{BASE}/rest/v1/{table}?on_conflict={on_conflict}"
               data = json.dumps(rows).encode()
@@ -174,8 +193,30 @@ jobs:
                       "Prefer": "resolution=merge-duplicates,return=minimal",
                   },
               )
-              with urllib.request.urlopen(req, timeout=60) as r:
-                  print(table, "upsert", r.status, "rows", len(rows))
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      print(table, "upsert status", r.status, "rows", len(rows))
+              except urllib.error.HTTPError as e:
+                  die(f"Supabase upsert {table} HTTP {e.code}: {e.read().decode()[:400]}")
+
+          def js_cache_key(endpoint: str) -> str:
+              s = "{}"
+              h = 5381
+              for ch in s:
+                  h = (h * 33) ^ ord(ch)
+                  h = h & 0xFFFFFFFF
+                  if h >= 0x80000000:
+                      h -= 0x100000000
+              hu = h % 0x100000000
+              chars = "0123456789abcdefghijklmnopqrstuvwxyz"
+              out = []
+              n = hu
+              if n == 0:
+                  return f"{endpoint}:0"
+              while n:
+                  n, r = divmod(n, 36)
+                  out.append(chars[r])
+              return f"{endpoint}:" + "".join(reversed(out))
 
           def write_kind(kind: str, payload: dict, ttl: int, cache_endpoint: str):
               now = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -210,7 +251,7 @@ jobs:
                       "updated_at": now,
                   })
               sb_upsert("launches", rows, "id")
-              print(kind, "rows", len(rows), "cache", cache_key)
+              print(kind, "wrote", len(rows), "rows; cache_key=", cache_key)
 
           def mark_stale_upcoming(current_ids: list):
               import urllib.parse
@@ -231,26 +272,27 @@ jobs:
               )
               try:
                   with urllib.request.urlopen(req, timeout=60) as r:
-                      print("launches moved to past:", r.status)
+                      print("stale upcoming → past:", r.status)
               except urllib.error.HTTPError as e:
-                  print("launches stale check failed:", e.code, e.read().decode()[:300])
+                  print("stale check warning:", e.code, e.read().decode()[:200])
 
           do_up = MODE in ("upcoming", "both")
           do_past = MODE in ("past", "both")
 
           if do_up:
-              raw = ll2(
-                  "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=15&mode=detailed"
-              )
+              raw = ll2("https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=15&mode=detailed")
               payload_up = normalize(raw)
+              if not payload_up.get("results"):
+                  die("LL2 returned zero upcoming launches")
               write_kind("upcoming", payload_up, 7200, "launches")
-              mark_stale_upcoming([str(x.get("id")) for x in (payload_up.get("results") or []) if x.get("id")])
+              mark_stale_upcoming([str(x.get("id")) for x in payload_up["results"] if x.get("id")])
 
           if do_past:
-              raw = ll2(
-                  "https://ll.thespacedevs.com/2.2.0/launch/previous/?limit=15&mode=detailed"
-              )
-              write_kind("past", normalize(raw), 43200, "launches-previous")
+              raw = ll2("https://ll.thespacedevs.com/2.2.0/launch/previous/?limit=15&mode=detailed")
+              payload_past = normalize(raw)
+              if not payload_past.get("results"):
+                  die("LL2 returned zero past launches")
+              write_kind("past", payload_past, 43200, "launches-previous")
 
-          print("DONE")
+          print("DONE mode=", MODE)
           PY

@@ -6,7 +6,7 @@ export type WebResearchSource = {
   date?: string | undefined;
 };
 
-const MAX_RESULTS = 6;
+const MAX_RESULTS = 4;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const cache = new Map<string, { expiresAt: number; results: WebResearchSource[] }>();
 
@@ -62,7 +62,7 @@ function mapResults(
     .map((result) => ({
       title: cleanText(result.title, 180),
       url: cleanText(result.link, 800),
-      snippet: cleanText(result.snippet, 500),
+      snippet: cleanText(result.snippet, 280),
       source: cleanText(result.source, 100) || undefined,
       date: cleanText(result.date, 80) || undefined,
     }))
@@ -139,7 +139,7 @@ export function formatWebResearchContext(results: WebResearchSource[]): string {
   if (results.length === 0) return "";
 
   const lines = [
-    "External research results (independent web evidence from trusted agencies. Use these; do not claim you cannot browse):",
+    "Official sources (use these facts; cite as [1], [2]):",
   ];
 
   results.forEach((result, index) => {

@@ -103,7 +103,7 @@ export async function openRouterComplete(opts: {
   signal: AbortSignal;
   maxTokens?: number;
 }): Promise<string | null> {
-  const maxTokens = opts.maxTokens ?? Math.min(900, ASK_LIMITS.maxOutputTokens);
+  const maxTokens = opts.maxTokens ?? ASK_LIMITS.maxOutputTokens;
   for (const model of modelCandidates()) {
     try {
       const upstream = await fetch(OPENROUTER_URL, {
@@ -151,6 +151,35 @@ export async function openRouterComplete(opts: {
  * If the model yields no text, `emptyFallback` is sent instead so the client
  * never shows a blank "No answer came back" state.
  */
+/** Added to a reply when the provider drops the connection part way through. */
+export const REPLY_INTERRUPTED_NOTE =
+  "The reply was interrupted before it finished. Ask again to get the rest.";
+/** Added to a reply that reached the output limit. */
+export const REPLY_LENGTH_NOTE =
+  "The reply reached its length limit. Ask for the next part to continue.";
+
+type StreamEvent = {
+  error?: { message?: string };
+  choices?: {
+    finish_reason?: string | null;
+    delta?: { content?: unknown };
+    message?: { content?: unknown };
+  }[];
+};
+
+function parseEvent(payload: string): StreamEvent | null {
+  try {
+    return JSON.parse(payload) as StreamEvent;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Passes the model's text to the browser as it arrives, and saves the full reply when the stream ends.
+ * Every event is handled, including one that arrives without a trailing newline. If the model returns
+ * nothing, `emptyFallback` is sent instead. An interrupted or length-limited reply is marked, not silently cut.
+ */
 export function deltaStream(
   upstream: ReadableStream<Uint8Array>,
   onFinish: (text: string) => Promise<void>,
@@ -159,6 +188,7 @@ export function deltaStream(
   const encoder = new TextEncoder();
   let acc = "";
   let saved = false;
+
   const finish = async () => {
     if (saved) return;
     saved = true;
@@ -167,11 +197,39 @@ export function deltaStream(
       await onFinish(out).catch((e) => console.error("ask save failed", e));
     }
   };
+
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       const reader = upstream.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let finishReason = "";
+      let streamError = false;
+
+      const push = (text: string) => {
+        acc += text;
+        controller.enqueue(encoder.encode(text));
+      };
+
+      const handleLine = (raw: string) => {
+        const line = raw.trimEnd();
+        if (!line.startsWith("data:")) return;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") return;
+        const event = parseEvent(payload);
+        if (!event) return;
+        if (event.error) {
+          // Some providers report an error inside a 200 stream.
+          streamError = true;
+          console.warn("[stellun] OpenRouter stream error payload", event.error.message);
+          return;
+        }
+        const choice = event.choices?.[0];
+        if (choice?.finish_reason) finishReason = String(choice.finish_reason);
+        const content = choice?.delta?.content ?? choice?.message?.content;
+        if (typeof content === "string" && content) push(content);
+      };
+
       try {
         for (;;) {
           const { done, value } = await reader.read();
@@ -179,45 +237,29 @@ export function deltaStream(
           buffer += decoder.decode(value, { stream: true });
           let idx: number;
           while ((idx = buffer.indexOf("\n")) >= 0) {
-            const line = buffer.slice(0, idx).trimEnd();
+            const line = buffer.slice(0, idx);
             buffer = buffer.slice(idx + 1);
-            if (!line.startsWith("data:")) continue;
-            const payload = line.slice(5).trim();
-            if (!payload || payload === "[DONE]") continue;
-            try {
-              const json = JSON.parse(payload) as {
-                error?: { message?: string };
-                choices?: { delta?: { content?: unknown }; message?: { content?: unknown } }[];
-              };
-              // Some providers put the error inside a 200 stream.
-              if (json.error) {
-                console.warn("[stellun] OpenRouter stream error payload", json.error.message);
-                continue;
-              }
-              const content =
-                json.choices?.[0]?.delta?.content ??
-                json.choices?.[0]?.message?.content;
-              if (typeof content === "string" && content) {
-                acc += content;
-                controller.enqueue(encoder.encode(content));
-              }
-            } catch {
-              /* partial JSON */
-            }
+            handleLine(line);
           }
         }
+        // The final event can arrive without a trailing newline. Flush it so no words are lost.
+        buffer += decoder.decode();
+        if (buffer.trim()) handleLine(buffer);
+
+        if (acc.trim()) {
+          if (streamError) push("\n\n" + REPLY_INTERRUPTED_NOTE);
+          else if (finishReason === "length") push("\n\n" + REPLY_LENGTH_NOTE);
+        }
         if (!acc.trim() && emptyFallback?.trim()) {
-          console.warn("[stellun] empty model stream; using research fallback");
-          acc = emptyFallback;
-          controller.enqueue(encoder.encode(emptyFallback));
+          console.warn("[stellun] empty model stream; using fallback");
+          push(emptyFallback);
         }
         await finish();
         controller.close();
       } catch (err) {
         if (!acc.trim() && emptyFallback?.trim()) {
           try {
-            acc = emptyFallback;
-            controller.enqueue(encoder.encode(emptyFallback));
+            push(emptyFallback);
           } catch {
             /* controller may already be closed */
           }

@@ -111,9 +111,20 @@ export function FlowWorkspace() {
   const saveRun = () => {
     if (!activeProfile || !solution) return;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    // Capture the full α-sweep now so later graphs draw a complete curve for this run
+    // (even after the user changes shape, speed, or angle).
+    const sweepPoints = toSweepPoints(sweepA);
     setRuns((prev) =>
       addRun(prev, {
-        ...makeRunRecord({ id, label: "", profileName: activeProfile.name, conditions: solution.conditions, air, solution }),
+        ...makeRunRecord({
+          id,
+          label: "",
+          profileName: activeProfile.name,
+          conditions: solution.conditions,
+          air,
+          solution,
+          sweep: sweepPoints,
+        }),
         label: `Run ${prev.length + 1}`,
       }),
     );
@@ -200,13 +211,16 @@ export function FlowWorkspace() {
       }
       return series;
     }
+    // When the user has saved runs, the graph is a multi-run comparison:
+    // one full curve per saved run (distinct colour + legend). No single "live" overlay.
+    if (runs.length > 0) {
+      return buildRunCompareSeries(runs, x, y, 0);
+    }
+    // No saved runs yet — show the live shape sweep (and optional A/B shape compare).
     const sweeps: { id: string; label: string; points: SweepPoint[] }[] = [];
     if (activeProfile && sweepA.length) sweeps.push({ id: "a", label: activeProfile.name, points: toSweepPoints(sweepA) });
     if (compare && sweepB.length) sweeps.push({ id: "b", label: compare.name, points: toSweepPoints(sweepB) });
-    const continuous = buildSweepSeries(sweeps, x, y, conditions.alphaDeg);
-    // Saved runs: one coloured series each so the legend names every run.
-    const saved = buildRunCompareSeries(runs, x, y, continuous.length);
-    return [...continuous, ...saved];
+    return buildSweepSeries(sweeps, x, y, conditions.alphaDeg);
   };
 
   const setOverride = (o: ShapeOverride) => {

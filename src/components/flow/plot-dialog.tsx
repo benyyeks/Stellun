@@ -176,7 +176,9 @@ export function PlotBuilder({ resolveSeries, idle }: Props) {
       ) : series.every((s) => s.points.length === 0) ? (
         <p className="flow-empty">{preset.id === "drag_polar" || preset.id === "ld_curve" ? "Drag is not computed for this shape, so this graph has no data." : "No data for this shape and axis pair."}</p>
       ) : (
-        <PlotChart title={title} xAxis={xAxis} yAxis={yAxis} series={series} overlays={overlays} />
+        <div className="flow-plot-chart">
+          <PlotChart title={title} xAxis={xAxis} yAxis={yAxis} series={series} overlays={overlays} />
+        </div>
       )}
 
       {notes.length > 0 ? (

@@ -1,6 +1,4 @@
 import type { FlowKind, FlowProfile } from "@/lib/flow/types";
-import { parseDatCoordinates } from "@/lib/flow/import-dat";
-import { useState } from "react";
 
 const KINDS: { id: FlowKind | "all"; label: string }[] = [
   { id: "all", label: "All" },
@@ -19,7 +17,6 @@ type Props = {
   onFilter: (k: FlowKind | "all") => void;
   onSelect: (p: FlowProfile) => void;
   onCompare: (p: FlowProfile | null) => void;
-  onImport: (p: FlowProfile) => void;
   /** Opens the Custom shape modal (numbers or upload). */
   onCustomOpen?: () => void;
 };
@@ -33,26 +30,9 @@ export function LibraryPanel({
   onFilter,
   onSelect,
   onCompare,
-  onImport,
   onCustomOpen,
 }: Props) {
   const list = filter === "all" ? profiles : profiles.filter((p) => p.kind === filter);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const handleFile = async (file: File | null) => {
-    if (!file) return;
-    setBusy(true);
-    setImportError(null);
-    try {
-      const text = await file.text();
-      onImport(parseDatCoordinates(text));
-    } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Import failed");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="flow-panel">
@@ -112,7 +92,7 @@ export function LibraryPanel({
       <section className="flow-library-custom" aria-labelledby="flow-library-custom-title">
         <h4 id="flow-library-custom-title">Import or custom shape</h4>
         <p className="flow-note">
-          Create or edit an airfoil from the library, or import a Selig / Lednicer <span className="mono">.dat</span> coordinate file.
+          Create or edit an airfoil, or upload coordinates inside Custom shape.
         </p>
         <p className="flow-note flow-note-tight">
           <strong>Note:</strong> custom shapes are not saved.
@@ -121,22 +101,7 @@ export function LibraryPanel({
           <button type="button" className="btn btn-sm" onClick={() => onCustomOpen?.()}>
             Custom shape
           </button>
-          <label className="flow-import-btn flow-import-btn-sm">
-            <input
-              type="file"
-              accept=".dat,.txt,.csv,text/plain"
-              hidden
-              disabled={busy}
-              onChange={(event) => void handleFile(event.target.files?.[0] ?? null)}
-            />
-            {busy ? "Reading…" : "Import .dat"}
-          </label>
         </div>
-        {importError ? (
-          <p className="flow-banner" role="alert">
-            {importError}
-          </p>
-        ) : null}
       </section>
       <p className="flow-note">Primary shape is A. Tap B on another row to compare Cl–α.</p>
     </div>

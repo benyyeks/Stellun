@@ -20,7 +20,6 @@ import {
 } from "@/lib/flow/types";
 import { LibraryPanel } from "./library-panel";
 import { EditorPanel } from "./editor-panel";
-import { ShapeEditor, type ShapeOverride } from "./shape-editor";
 import { RunCompare } from "./run-compare";
 import { addRun, makeRunRecord, type AirSettings, type RunRecord } from "@/lib/flow/compare";
 import { CustomShapeModal } from "./custom-shape-modal";
@@ -68,6 +67,10 @@ function toSweepPoints(s: Sweep[]): SweepPoint[] {
 }
 
 const num = (x: number, digits: number) => (Number.isFinite(x) ? x.toFixed(digits) : "—");
+
+type ShapeOverride =
+  | { kind: "airfoil"; camber: number; camberLoc: number; thickness: number }
+  | { kind: "ellipse"; axisRatio: number };
 
 export function FlowWorkspace() {
   const [profiles, setProfiles] = useState<FlowProfile[]>([]);
@@ -233,18 +236,6 @@ export function FlowWorkspace() {
     return buildSweepSeries(sweeps, x, y, conditions.alphaDeg);
   };
 
-  const setOverride = (o: ShapeOverride) => {
-    if (!selected) return;
-    setOverrides((prev) => ({ ...prev, [selected.id]: o }));
-  };
-  const resetOverride = () => {
-    if (!selected) return;
-    setOverrides((prev) => {
-      const next = { ...prev };
-      delete next[selected.id];
-      return next;
-    });
-  };
   const setChord = (m: number) => setConditions((prev) => ({ ...prev, chordM: clampTo(m, EDIT_LIMITS.chordM) }));
 
   const cdReported = !!solution && Number.isFinite(solution.panel.cdEstimate);
@@ -336,23 +327,9 @@ export function FlowWorkspace() {
                 onFilter={setFilter}
                 onSelect={setSelected}
                 onCompare={setCompare}
-                onImport={onImport}
                 onCustomOpen={() => setCustomOpen(true)}
               />
             )}
-            {selected ? (
-              <div className="flow-panel">
-                <ShapeEditor
-                  profile={selected}
-                  override={overrides[selected.id] ?? null}
-                  chordM={conditions.chordM}
-                  onChord={setChord}
-                  onOverride={setOverride}
-                  onReset={resetOverride}
-                  onOpenCustom={() => setCustomOpen(true)}
-                />
-              </div>
-            ) : null}
           </section>
 
           <section className="flow-section" aria-labelledby="flow-s-control">
@@ -463,6 +440,8 @@ export function FlowWorkspace() {
       <CustomShapeModal
         open={customOpen}
         baseProfile={selected}
+        chordM={conditions.chordM}
+        onChord={setChord}
         onClose={() => setCustomOpen(false)}
         onApply={(p) => {
           onImport(p);

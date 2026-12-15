@@ -11,11 +11,13 @@ import { NumberStepper } from "./number-stepper";
 type Props = {
   open: boolean;
   baseProfile: FlowProfile | null;
+  chordM: number;
   onClose: () => void;
   onApply: (profile: FlowProfile) => void;
+  onChord: (m: number) => void;
 };
 
-export function CustomShapeModal({ open, baseProfile, onClose, onApply }: Props) {
+export function CustomShapeModal({ open, baseProfile, chordM, onClose, onApply, onChord }: Props) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [camber, setCamber] = useState(0);
@@ -111,18 +113,18 @@ export function CustomShapeModal({ open, baseProfile, onClose, onApply }: Props)
         <div className="flow-custom-grid">
           <section className="flow-custom-card" aria-label="Edit with numbers">
             <div className="flow-custom-card-art" aria-hidden="true">
-              <svg viewBox="0 0 160 90" width="100%" height="72">
+              <svg viewBox="0 0 220 100" width="100%" height="96">
+                <path d="M18 58 L202 58" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="4 4" opacity="0.45" />
+                <path d="M18 58 L202 58" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M18 52 L18 64 M202 52 L202 64" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M18 58 L202 58" fill="none" stroke="currentColor" strokeWidth="1" />
                 <path
-                  d="M8 50 C22 36 38 29 58 25 C82 20 112 25 152 50 C112 56 78 58 50 55 C31 53 18 52 8 50 Z"
+                  d="M18 58 C38 36 74 22 112 27 C142 30 174 45 202 58 C170 63 142 64 112 61 C74 57 42 56 18 58 Z"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2.2"
                 />
-                <path d="M8 50 H152" stroke="currentColor" strokeWidth="1" opacity="0.35" />
-                <g transform="translate(74 31) rotate(-18)" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 4 A9 9 0 1 1 8 14 L2 20 L-2 16 L4 10 A9 9 0 0 1 18 4 Z" />
-                  <path d="M-1 15 L-5 19" />
-                </g>
+                <text x="110" y="82" textAnchor="middle" fill="currentColor" fontSize="11" fontFamily="system-ui">Chord c</text>
               </svg>
             </div>
             <h3>Numbers</h3>
@@ -138,6 +140,15 @@ export function CustomShapeModal({ open, baseProfile, onClose, onApply }: Props)
             ) : (
               <>
                 <p className="flow-meta">Base: {base.name}</p>
+                <NumberStepper
+                  label={<>Chord c ({chordM.toFixed(2)} m)</>}
+                  value={chordM}
+                  step={EDIT_LIMITS.chordM.step}
+                  decimals={2}
+                  min={EDIT_LIMITS.chordM.min}
+                  max={EDIT_LIMITS.chordM.max}
+                  onChange={onChord}
+                />
                 <NumberStepper
                   label={<>Max camber m (chord fraction, 0–{EDIT_LIMITS.camber.max})</>}
                   value={camber}
@@ -173,18 +184,20 @@ export function CustomShapeModal({ open, baseProfile, onClose, onApply }: Props)
           </section>
 
           <section className="flow-custom-card" aria-label="Upload coordinates">
-            <div className="flow-custom-card-art" aria-hidden="true">
-              <svg viewBox="0 0 160 90" width="100%" height="72">
-                <rect x="36" y="18" width="88" height="54" rx="8" fill="none" stroke="currentColor" strokeWidth="2" />
-                <path d="M64 48 L80 32 L96 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                <path d="M80 34 V60" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-            </div>
             <h3>Upload</h3>
             <p className="flow-note">
               Selig / Lednicer <span className="mono">.dat</span> or two-column x–y text. Coordinates are
               normalized to unit chord.
             </p>
+            <NumberStepper
+              label={<>Chord c ({chordM.toFixed(2)} m)</>}
+              value={chordM}
+              step={EDIT_LIMITS.chordM.step}
+              decimals={2}
+              min={EDIT_LIMITS.chordM.min}
+              max={EDIT_LIMITS.chordM.max}
+              onChange={onChord}
+            />
             <label className="flow-import-btn" style={{ marginTop: 12 }}>
               <input
                 type="file"

@@ -55,12 +55,13 @@
 
 For now:
 
-1. Edit `src/styles/layout.css` only when making a necessary shared/page change.
-2. Preserve existing selector order and section comments.
-3. Prefer existing variables and existing component classes.
-4. Verify light/dark and responsive layouts.
+1. Prefer a small area patch file under `src/styles/` (e.g. `flow-run-and-compare-plot.css`) imported **after** `layout.css` in `index.css`, instead of rewriting large blocks inside `layout.css`.
+2. Edit `src/styles/layout.css` only when a shared/page change truly belongs in the base cascade.
+3. Preserve existing selector order and section comments in `layout.css`.
+4. Prefer existing variables and existing component classes.
+5. Verify light/dark and responsive layouts.
 
-Only split CSS after the active cascade is verified and a team-wide migration plan is agreed.
+Only expand the CSS split after the active cascade is verified and the change is page-tested.
 
 ## Change authentication
 

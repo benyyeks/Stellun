@@ -79,10 +79,11 @@ Frontend auth checks are user experience only. Authorization must remain enforce
 
 The active stylesheet entry is:
 
-- `src/styles/index.css`
-- `src/styles/layout.css`
+- `src/styles/index.css` (loaded from `__root.tsx`)
+- `src/styles/layout.css` (original monolithic cascade)
+- `src/styles/flow-run-and-compare-plot.css` (first area patch, imported after layout)
 
-The layout file is currently the exact original monolithic cascade kept to prevent regressions. Future CSS split work must be incremental and tested after each section.
+The layout file is the exact original cascade kept to prevent regressions. Area patches are imported after it so they can override specific rules (e.g. light-mode Run simulation button). Future CSS split work must stay incremental and tested after each section.
 
 When changing styles:
 

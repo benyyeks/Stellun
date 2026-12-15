@@ -129,7 +129,8 @@ Generated or automation-produced files should not be manually rewritten.
 Current style entry:
 
 - `src/routes/__root.tsx` imports `src/styles/index.css`.
-- `src/styles/index.css` imports `src/styles/layout.css`.
-- `src/styles/layout.css` is the active exact copy of the original cascade.
+- `src/styles/index.css` imports `src/styles/layout.css`, then area patches such as `src/styles/flow-run-and-compare-plot.css`.
+- `src/styles/layout.css` is the exact copy of the original cascade.
+- Area patches override only the rules they own (e.g. flow Run simulation button contrast in light mode).
 
-Future split work should be incremental. Do not activate placeholder or partial files without page-level verification.
+Future split work should stay incremental. Do not activate placeholder or partial files without page-level verification.

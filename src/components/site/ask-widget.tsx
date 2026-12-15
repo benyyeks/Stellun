@@ -72,6 +72,21 @@ export function AskWidget() {
     return () => window.removeEventListener("stellun:ask-prefill", onPrefill as EventListener);
   }, []);
 
+  // Click outside the panel (not the FAB) closes the widget.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const root = document.querySelector(".ask-widget");
+      if (!root) return;
+      if (!root.contains(e.target as Node)) setOpen(false);
+    };
+    // bubble phase so FAB click still toggles normally
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+
+
   // Auto-scroll only when the user is already near the bottom.
   useEffect(() => {
     const el = threadRef.current;

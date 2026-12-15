@@ -139,6 +139,66 @@ export function buildSweepSeries(
   });
 }
 
+/** Map a saved run's scalar results onto a plot axis. Cp / x_c are not available from a run record. */
+export function runAxisValue(
+  r: { alphaDeg: number; cl: number; cd: number; cm: number; ld: number; re: number },
+  axis: PlotAxis,
+): number {
+  switch (axis) {
+    case "alpha":
+      return r.alphaDeg;
+    case "cl":
+      return r.cl;
+    case "cd":
+      return r.cd;
+    case "cm":
+      return r.cm;
+    case "ld":
+      return r.ld;
+    case "re":
+      return r.re;
+    default:
+      return Number.NaN;
+  }
+}
+
+/**
+ * One series per saved run so the legend names each run and markers use distinct colours.
+ * Used when the axes are coefficient/α axes (not Cp vs x/c).
+ */
+export function buildRunCompareSeries(
+  runs: {
+    id: string;
+    label: string;
+    profileName: string;
+    alphaDeg: number;
+    cl: number;
+    cd: number;
+    cm: number;
+    ld: number;
+    re: number;
+  }[],
+  x: PlotAxis,
+  y: PlotAxis,
+  /** Offset into SERIES_STYLES so run colours stay distinct from active/compare sweeps. */
+  styleOffset = 2,
+): PlotSeries[] {
+  if (x === "cp" || y === "cp" || x === "x_c" || y === "x_c") return [];
+  return runs.map((r, i) => {
+    const st = styleForIndex(i + styleOffset);
+    const pt = { x: runAxisValue(r, x), y: runAxisValue(r, y) };
+    const points = isFinitePt(pt) ? [pt] : [];
+    return {
+      id: `run-${r.id}`,
+      label: `${r.label} · ${r.profileName}`,
+      color: st.color,
+      dash: st.dash,
+      marker: st.marker,
+      points,
+    };
+  });
+}
+
 /**
  * Splits a closed surface into its two arcs, upper and lower, each sorted by x.
  * Works for airfoils (split at the leading edge) and closed bodies (split at the leftmost and rightmost points).

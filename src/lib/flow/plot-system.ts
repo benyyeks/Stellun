@@ -257,14 +257,38 @@ export function buildCpSeries(
   midpoints: { x: number; y: number }[],
   cp: number[],
   label: string,
+  /** Offset into SERIES_STYLES so multiple runs keep distinct colours. */
+  styleOffset = 0,
+  idPrefix = "cp",
 ): PlotSeries[] {
   const { upper, lower } = splitSurfaces(midpoints, cp);
-  const up = styleForIndex(0);
-  const lo = styleForIndex(1);
+  const up = styleForIndex(styleOffset);
+  const lo = styleForIndex(styleOffset + 1);
   return [
-    { id: "cp-upper", label: `${label}: upper surface`, color: up.color, dash: up.dash, marker: up.marker, points: upper },
-    { id: "cp-lower", label: `${label}: lower surface`, color: lo.color, dash: lo.dash, marker: lo.marker, points: lower },
+    { id: `${idPrefix}-upper`, label: `${label}: upper`, color: up.color, dash: up.dash, marker: up.marker, points: upper },
+    { id: `${idPrefix}-lower`, label: `${label}: lower`, color: lo.color, dash: lo.dash, marker: lo.marker, points: lower },
   ];
+}
+
+/** Pressure plots for several saved runs — upper + lower for each run. */
+export function buildMultiRunCpSeries(
+  runs: {
+    id: string;
+    label: string;
+    profileName: string;
+    cp?: { midpoints: { x: number; y: number }[]; values: number[] };
+  }[],
+): PlotSeries[] {
+  const out: PlotSeries[] = [];
+  let style = 0;
+  for (const r of runs) {
+    if (!r.cp || r.cp.midpoints.length < 4 || r.cp.values.length < 4) continue;
+    const label = `${r.label} · ${r.profileName}`;
+    const series = buildCpSeries(r.cp.midpoints, r.cp.values, label, style, `run-${r.id}`);
+    out.push(...series);
+    style += 2;
+  }
+  return out;
 }
 
 /**

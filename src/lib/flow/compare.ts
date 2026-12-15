@@ -34,6 +34,8 @@ export type RunRecord = {
   separated: boolean;
   /** Full coefficient sweep at this run's freestream / density / shape. Empty only for legacy records. */
   sweep: RunSweepPoint[];
+  /** Panel midpoints + Cp at the saved angle (for multi-run pressure plots). */
+  cp?: { midpoints: { x: number; y: number }[]; values: number[] };
 };
 
 export const MAX_RUNS = 4;
@@ -58,6 +60,15 @@ export function makeRunRecord(args: {
   sweep?: RunSweepPoint[];
 }): RunRecord {
   const { conditions, solution, air } = args;
+  const mids = solution.panel.midpoints ?? [];
+  const cps = solution.panel.cp ?? [];
+  const cp =
+    mids.length > 0 && cps.length > 0
+      ? {
+          midpoints: mids.map((p) => ({ x: p.x, y: p.y })),
+          values: cps.slice(),
+        }
+      : undefined;
   return {
     id: args.id,
     label: args.label,
@@ -75,6 +86,7 @@ export function makeRunRecord(args: {
     cm: solution.panel.cm,
     separated: solution.panel.separated,
     sweep: args.sweep ? args.sweep.map((p) => ({ ...p })) : [],
+    cp,
   };
 }
 

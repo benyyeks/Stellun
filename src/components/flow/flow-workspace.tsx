@@ -23,7 +23,6 @@ import { EditorPanel } from "./editor-panel";
 import { ShapeEditor, type ShapeOverride } from "./shape-editor";
 import { RunCompare } from "./run-compare";
 import { addRun, makeRunRecord, type AirSettings, type RunRecord } from "@/lib/flow/compare";
-import { ImportPanel } from "./import-panel";
 import { CustomShapeModal } from "./custom-shape-modal";
 import { TunnelCanvas } from "./tunnel-canvas";
 import { PlotBuilder } from "./plot-dialog";
@@ -337,10 +336,10 @@ export function FlowWorkspace() {
                 onFilter={setFilter}
                 onSelect={setSelected}
                 onCompare={setCompare}
+                onImport={onImport}
                 onCustomOpen={() => setCustomOpen(true)}
               />
             )}
-            <ImportPanel onImport={onImport} />
             {selected ? (
               <div className="flow-panel">
                 <ShapeEditor
@@ -379,7 +378,6 @@ export function FlowWorkspace() {
             <div className="flow-section-head">
               <span className="flow-step" aria-hidden="true">3</span>
               <h2 id="flow-s-results">Results</h2>
-              <button type="button" className="btn btn-sm flow-section-jump" onClick={scrollToGraphs}>Go to graphs</button>
             </div>
 
             <div className="flow-main">
@@ -434,10 +432,6 @@ export function FlowWorkspace() {
                         <dd className="flow-kpi-value">{alphaL0Reported ? `${solution.panel.alphaL0Deg.toFixed(1)}°` : "—"}</dd>
                       </div>
                     </dl>
-                    <p className="flow-note">
-                      Use <strong>Go to graphs</strong> for Cl–α, the drag polar, Cp, slopes and intersections
-                      {compare ? ", including the A/B comparison." : "."}
-                    </p>
                     {solution.panel.cdMethod ? <p className="flow-cd-method">{solution.panel.cdMethod}</p> : null}
                   </>
                 ) : (

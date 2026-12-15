@@ -65,19 +65,11 @@ export function ShapeEditor({ profile, override, chordM, onChord, onOverride, on
           />
         ) : null}
       </div>
-      {isAirfoil && onOpenCustom ? (
-        <button type="button" className="btn btn-sm" onClick={onOpenCustom} style={{ marginTop: 8 }}>
-          Custom airfoil…
-        </button>
-      ) : null}
       {override ? (
         <button type="button" className="btn btn-sm flow-reset" onClick={onReset}>
           Restore default shape
         </button>
       ) : null}
-      <p className="flow-note flow-note-tight">
-        The default shape is kept. Changes apply at once to the tunnel, the solver and the graphs.
-      </p>
     </div>
   );
 }

@@ -113,16 +113,20 @@ export function CustomShapeModal({ open, baseProfile, onClose, onApply }: Props)
             <div className="flow-custom-card-art" aria-hidden="true">
               <svg viewBox="0 0 160 90" width="100%" height="72">
                 <path
-                  d="M8 50 C40 18, 90 18, 152 50 C90 55, 40 55, 8 50 Z"
+                  d="M8 50 C22 36 38 29 58 25 C82 20 112 25 152 50 C112 56 78 58 50 55 C31 53 18 52 8 50 Z"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2.2"
                 />
                 <path d="M8 50 H152" stroke="currentColor" strokeWidth="1" opacity="0.35" />
-                <circle cx="40" cy="32" r="3" fill="currentColor" />
+                <g transform="translate(74 31) rotate(-18)" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 4 A9 9 0 1 1 8 14 L2 20 L-2 16 L4 10 A9 9 0 0 1 18 4 Z" />
+                  <path d="M-1 15 L-5 19" />
+                </g>
               </svg>
             </div>
             <h3>Numbers</h3>
+            <p className="flow-meta">Preview: NACA 0012</p>
             <p className="flow-note">
               Values are <strong>fractions of chord</strong> (not percent). Example: thickness{" "}
               <span className="mono">0.12</span> = 12% of chord.

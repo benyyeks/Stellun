@@ -34,7 +34,7 @@ const TEXT = "#2a2822";
 const MUTED = "#5f5a4d";
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const MIN_W = 300;
-const MAX_W = 760;
+const MAX_W = 1100;
 
 const DASH: Record<DashStyle, string | undefined> = {
   solid: undefined,
@@ -90,9 +90,24 @@ export function PlotChart({ title, xAxis, yAxis, series, overlays = [] }: Props)
     return () => ro.disconnect();
   }, []);
 
-  const h = Math.round(Math.max(280, Math.min(440, width * 0.66)));
-  const pad = { l: width < 420 ? 62 : 74, r: 18, t: 56, b: 58 };
-  const plotW = width - pad.l - pad.r;
+  const legendItems = series.map((s) => ({ key: s.id, label: s.label, color: s.color, dash: s.dash, marker: s.marker }));
+  const padBase = { l: width < 420 ? 62 : 74, r: 18, b: 58 };
+  const plotW = width - padBase.l - padBase.r;
+  let legendX = padBase.l + 12;
+  let legendRow = 0;
+  const legendWidths: { key: string; x: number; y: number; label: string; color: string; dash: DashStyle; marker: MarkerShape }[] = [];
+  for (const it of legendItems) {
+    const w = 44 + it.label.length * 6.9 + 18;
+    if (legendX + w > padBase.l + plotW - 12 && legendX > padBase.l + 12) {
+      legendRow += 1;
+      legendX = padBase.l + 12;
+    }
+    legendWidths.push({ key: it.key, x: legendX, y: 18 + legendRow * 22, label: it.label, color: it.color, dash: it.dash, marker: it.marker });
+    legendX += w;
+  }
+  const legendHeight = legendItems.length > 0 ? 28 + (legendRow + 1) * 22 : 16;
+  const pad = { ...padBase, t: legendHeight + 16 };
+  const h = Math.round(Math.max(320, Math.min(620, width * 0.66 + legendHeight)));
   const plotH = h - pad.t - pad.b;
 
   const layout = useMemo(() => {
@@ -160,21 +175,7 @@ export function PlotChart({ title, xAxis, yAxis, series, overlays = [] }: Props)
   const yDec = decimalsForStep(yt.step);
   const usable = series.filter((s) => s.points.length > 0);
 
-  const legendItems = series.map((s) => ({ key: s.id, label: s.label, color: s.color, dash: s.dash, marker: s.marker }));
-  const legend: { key: string; x: number; y: number; label: string; color: string; dash: DashStyle; marker: MarkerShape }[] = [];
-  {
-    let x = pad.l;
-    let row = 0;
-    for (const it of legendItems) {
-      const w = 44 + it.label.length * 6.9 + 14;
-      if (x + w > width - pad.r && x > pad.l) {
-        row += 1;
-        x = pad.l;
-      }
-      legend.push({ key: it.key, x, y: 18 + row * 18, label: it.label, color: it.color, dash: it.dash, marker: it.marker });
-      x += w;
-    }
-  }
+  const legend = legendWidths;
 
   const drawn: ReactElement[] = [];
   const maxMarkers = 40;
@@ -254,6 +255,19 @@ export function PlotChart({ title, xAxis, yAxis, series, overlays = [] }: Props)
       </div>
       <svg ref={svgRef} className="flow-plot-svg" width={width} height={h} viewBox={`0 0 ${width} ${h}`} role="img" aria-label={title} xmlns="http://www.w3.org/2000/svg">
         <rect x={0} y={0} width={width} height={h} fill={PAPER} rx={10} />
+        {legend.length > 0 ? (
+          <rect
+            x={pad.l}
+            y={8}
+            width={plotW}
+            height={legendHeight - 10}
+            rx={8}
+            fill="#ffffff"
+            fillOpacity={0.72}
+            stroke={FRAME}
+            strokeWidth={1}
+          />
+        ) : null}
         {!empty &&
           xt.ticks.map((v) => (
             <g key={`xg${v}`}>

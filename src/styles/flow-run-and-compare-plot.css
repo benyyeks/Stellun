@@ -138,6 +138,18 @@
   background: rgba(12, 14, 20, 0.55);
   padding: 12px;
 }
+.flow-plot-chart {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.flow-plot-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 620px;
+  object-fit: contain;
+}
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) .flow-plot-chart,
   :root:not([data-theme]) .flow-plot-builder-wrap .flow-plot-chart {
@@ -219,4 +231,34 @@
   color: var(--color-accent, #8ca5d6);
   opacity: 0.9;
   margin-bottom: 4px;
+}
+
+.flow-library-custom {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.flow-library-custom h4 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.flow-library-custom-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.flow-library-custom-actions .btn,
+.flow-library-custom-actions .flow-import-btn {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+.flow-import-btn-sm {
+  padding: 8px 10px;
+  border-radius: 10px;
 }

@@ -1,0 +1,25 @@
+/* Stellun AI replies: full-strength text at a comfortable reading size.
+   The site's paragraph colour is muted for captions; answers need the body colour. */
+main.ask-page .ask-bubble-ai,
+main.ask-page .ask-bubble-ai p,
+main.ask-page .ask-bubble-ai li,
+main.ask-page .ask-bubble-ai .answer-body,
+main.ask-page .ask-bubble-ai .answer-body p,
+main.ask-page .ask-bubble-ai .answer-body li,
+.ask-widget-assistant,
+.ask-widget-assistant p,
+.ask-widget-assistant .answer-body p {
+  color: var(--color-text);
+}
+main.ask-page .ask-bubble-ai {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+main.ask-page .ask-bubble-ai p {
+  margin: 0 0 0.9em;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+main.ask-page .ask-bubble-ai p:last-child {
+  margin-bottom: 0;
+}

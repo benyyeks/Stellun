@@ -28,6 +28,7 @@ import { TunnelCanvas } from "./tunnel-canvas";
 import { PlotBuilder } from "./plot-dialog";
 import {
   buildCpSeries,
+  buildRunCompareSeries,
   buildSweepSeries,
   type PlotAxis,
   type PlotSeries,
@@ -202,7 +203,10 @@ export function FlowWorkspace() {
     const sweeps: { id: string; label: string; points: SweepPoint[] }[] = [];
     if (activeProfile && sweepA.length) sweeps.push({ id: "a", label: activeProfile.name, points: toSweepPoints(sweepA) });
     if (compare && sweepB.length) sweeps.push({ id: "b", label: compare.name, points: toSweepPoints(sweepB) });
-    return buildSweepSeries(sweeps, x, y, conditions.alphaDeg);
+    const continuous = buildSweepSeries(sweeps, x, y, conditions.alphaDeg);
+    // Saved runs: one coloured series each so the legend names every run.
+    const saved = buildRunCompareSeries(runs, x, y, continuous.length);
+    return [...continuous, ...saved];
   };
 
   const setOverride = (o: ShapeOverride) => {
@@ -221,6 +225,45 @@ export function FlowWorkspace() {
 
   const cdReported = !!solution && Number.isFinite(solution.panel.cdEstimate);
   const alphaL0Reported = !!solution && Number.isFinite(solution.panel.alphaL0Deg);
+
+
+  /** Open Stellun AI with a structured brief of the saved runs for explanation. */
+  const analyzeExperiment = () => {
+    if (runs.length === 0) return;
+    const lines: string[] = [
+      "Please analyse this 2D flow-tunnel experiment from STELLUN and write a clear experiment brief.",
+      "",
+      "Explain what was set up, what changed between runs, what the coefficients show, and what a student should take away. Use plain language first, then the numbers.",
+      "",
+      `Saved runs: ${runs.length}`,
+    ];
+    runs.forEach((r, i) => {
+      lines.push(
+        "",
+        `${r.label} — ${r.profileName}`,
+        `  α = ${r.alphaDeg.toFixed(1)}°, V∞ = ${r.freestreamMs} m/s, chord = ${r.chordM.toFixed(2)} m`,
+        `  Air: ${Math.round(r.air.altitudeFt)} ft, ${r.air.tempC} °C, RH ${r.air.humidityPct}% → ρ = ${r.densityKgM3.toFixed(4)} kg/m³`,
+        `  Re = ${r.re > 0 ? r.re.toExponential(3) : "—"}`,
+        `  Cl = ${r.cl.toFixed(4)}, Cd = ${Number.isFinite(r.cd) ? r.cd.toFixed(5) : "—"}, L/D = ${Number.isFinite(r.ld) ? r.ld.toFixed(1) : "—"}, Cm(c/4) = ${r.cm.toFixed(4)}`,
+        `  Separation flag: ${r.separated ? "Yes (post-stall flow not fully modelled)" : "No"}`,
+      );
+      if (i > 0) {
+        const b = runs[0]!;
+        const dCl = r.cl - b.cl;
+        const dCd = r.cd - b.cd;
+        const dLd = r.ld - b.ld;
+        lines.push(
+          `  Δ vs ${b.label}: ΔCl = ${dCl >= 0 ? "+" : ""}${dCl.toFixed(4)}, ΔCd = ${dCd >= 0 ? "+" : ""}${dCd.toFixed(5)}, ΔL/D = ${dLd >= 0 ? "+" : ""}${dLd.toFixed(1)}`,
+        );
+      }
+    });
+    lines.push(
+      "",
+      "Structure your reply as: (1) Setup summary, (2) What changed between runs, (3) Observations from the coefficients, (4) Physical interpretation, (5) Caveats of this educational panel method.",
+    );
+    const prompt = lines.join("\n");
+    window.dispatchEvent(new CustomEvent("stellun:ask-prefill", { detail: { prompt, open: true } }));
+  };
 
   const scrollToGraphs = () => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
@@ -374,6 +417,7 @@ export function FlowWorkspace() {
                 onRemove={(id) => setRuns((prev) => prev.filter((r) => r.id !== id))}
                 onClear={() => setRuns([])}
                 onPlot={scrollToGraphs}
+                onAnalyze={analyzeExperiment}
               />
             </div>
           </section>

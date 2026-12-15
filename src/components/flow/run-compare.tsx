@@ -6,15 +6,17 @@ type Props = {
   onSave: () => void;
   onRemove: (id: string) => void;
   onClear: () => void;
-  /** Jump to the Graphs section (and optionally focus comparison series). */
+  /** Jump to the Graphs section (saved runs appear as separate coloured series). */
   onPlot?: () => void;
+  /** Open Stellun AI with an experiment brief of the saved runs. */
+  onAnalyze?: () => void;
 };
 
 const signed = (x: number, digits: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${x.toFixed(digits)}` : "—");
 const fmt = (x: number, digits: number) => (Number.isFinite(x) ? x.toFixed(digits) : "—");
 
 /** Saved runs side by side. Results show the change from Run 1 (the first saved run). */
-export function RunCompare({ runs, canSave, onSave, onRemove, onClear, onPlot }: Props) {
+export function RunCompare({ runs, canSave, onSave, onRemove, onClear, onPlot, onAnalyze }: Props) {
   const base = runs[0];
   const inputRows: { label: string; value: (r: RunRecord) => string }[] = [
     { label: "Angle of attack α", value: (r) => `${r.alphaDeg.toFixed(1)}°` },
@@ -60,9 +62,18 @@ export function RunCompare({ runs, canSave, onSave, onRemove, onClear, onPlot }:
           className="btn btn-primary btn-sm flow-compare-plot"
           onClick={onPlot}
           disabled={!onPlot || runs.length === 0}
-          title={runs.length === 0 ? "Save at least one run to plot a comparison" : "Open graphs for these runs"}
+          title={runs.length === 0 ? "Save at least one run to plot a comparison" : "Chart all saved runs on the Graphs section (separate colours + legend)"}
         >
           Plot graph
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm flow-compare-analyze"
+          onClick={onAnalyze}
+          disabled={!onAnalyze || runs.length === 0}
+          title={runs.length === 0 ? "Save at least one run to analyse" : "Open Stellun AI with an experiment brief of these runs"}
+        >
+          Analyse with Stellun
         </button>
         {runs.length > 0 && (
           <button type="button" className="flow-run-link" onClick={onClear}>
@@ -72,8 +83,7 @@ export function RunCompare({ runs, canSave, onSave, onRemove, onClear, onPlot }:
       </div>
       {runs.length === 0 ? (
         <p className="flow-empty">
-          Run a simulation, then save it. Up to four runs can be compared. Results show the change from Run 1. Use{" "}
-          <strong>Plot graph</strong> to chart saved runs in the Graphs section.
+          Run a simulation, then save it. Up to four runs can be compared. Results show the change from Run 1. Use <strong>Plot graph</strong> to chart every saved run with its own colour, or <strong>Analyse with Stellun</strong> for an experiment brief.
         </p>
       ) : (
         <div className="flow-run-scroll">

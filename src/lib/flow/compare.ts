@@ -4,7 +4,18 @@ import type { SolverOutput, TunnelConditions } from "./types";
 /** Air settings entered by the user (altitude in feet). */
 export type AirSettings = { altitudeFt: number; tempC: number; humidityPct: number };
 
-/** One saved simulation run. */
+/** One sample on a saved-run polar / lift curve (captured at save time). */
+export type RunSweepPoint = {
+  alpha: number;
+  cl: number;
+  cd: number;
+  cm: number;
+  ld: number;
+  re: number;
+  separated: boolean;
+};
+
+/** One saved simulation run. Includes the full α-sweep so graphs can draw a real curve per run. */
 export type RunRecord = {
   id: string;
   label: string;
@@ -21,6 +32,8 @@ export type RunRecord = {
   ld: number;
   cm: number;
   separated: boolean;
+  /** Full coefficient sweep at this run's freestream / density / shape. Empty only for legacy records. */
+  sweep: RunSweepPoint[];
 };
 
 export const MAX_RUNS = 4;
@@ -41,6 +54,8 @@ export function makeRunRecord(args: {
   conditions: TunnelConditions;
   air: AirSettings;
   solution: SolverOutput;
+  /** Full α-sweep for this shape + freestream; required for multi-run graphs. */
+  sweep?: RunSweepPoint[];
 }): RunRecord {
   const { conditions, solution, air } = args;
   return {
@@ -59,6 +74,7 @@ export function makeRunRecord(args: {
     ld: solution.panel.ld,
     cm: solution.panel.cm,
     separated: solution.panel.separated,
+    sweep: args.sweep ? args.sweep.map((p) => ({ ...p })) : [],
   };
 }
 

@@ -163,8 +163,9 @@ export function runAxisValue(
 }
 
 /**
- * One series per saved run so the legend names each run and markers use distinct colours.
- * Used when the axes are coefficient/α axes (not Cp vs x/c).
+ * One full curve per saved run (legend + distinct colour).
+ * Prefers the sweep captured at save time so each run is a real Cl–α / polar, not a single marker.
+ * Falls back to a single point for legacy records without a sweep.
  */
 export function buildRunCompareSeries(
   runs: {
@@ -177,17 +178,34 @@ export function buildRunCompareSeries(
     cm: number;
     ld: number;
     re: number;
+    sweep?: {
+      alpha: number;
+      cl: number;
+      cd: number;
+      cm: number;
+      ld: number;
+      re: number;
+      separated: boolean;
+    }[];
   }[],
   x: PlotAxis,
   y: PlotAxis,
-  /** Offset into SERIES_STYLES so run colours stay distinct from active/compare sweeps. */
-  styleOffset = 2,
+  /** Offset into SERIES_STYLES so run colours stay distinct from any live overlay. */
+  styleOffset = 0,
 ): PlotSeries[] {
   if (x === "cp" || y === "cp" || x === "x_c" || y === "x_c") return [];
   return runs.map((r, i) => {
     const st = styleForIndex(i + styleOffset);
-    const pt = { x: runAxisValue(r, x), y: runAxisValue(r, y) };
-    const points = isFinitePt(pt) ? [pt] : [];
+    let points: { x: number; y: number }[];
+    if (r.sweep && r.sweep.length > 1) {
+      points = r.sweep
+        .map((p) => ({ x: axisValue(p, x), y: axisValue(p, y) }))
+        .filter(isFinitePt)
+        .sort((a, b) => a.x - b.x);
+    } else {
+      const pt = { x: runAxisValue(r, x), y: runAxisValue(r, y) };
+      points = isFinitePt(pt) ? [pt] : [];
+    }
     return {
       id: `run-${r.id}`,
       label: `${r.label} · ${r.profileName}`,
@@ -195,6 +213,7 @@ export function buildRunCompareSeries(
       dash: st.dash,
       marker: st.marker,
       points,
+      highlightX: x === "alpha" ? r.alphaDeg : undefined,
     };
   });
 }

@@ -62,6 +62,22 @@ export function AskWidget() {
     setOpen(false);
   }, [onAsk]);
 
+  // Allow other pages (e.g. Flow lab) to open the widget with a prepared prompt.
+  useEffect(() => {
+    const onPrefill = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ prompt?: string; open?: boolean }>).detail;
+      const prompt = detail?.prompt?.trim();
+      if (!prompt) return;
+      setOpen(true);
+      setInput(prompt);
+      setError(null);
+      // Focus the composer on the next frame so the user can review before sending.
+      window.requestAnimationFrame(() => composerRef.current?.focus());
+    };
+    window.addEventListener("stellun:ask-prefill", onPrefill as EventListener);
+    return () => window.removeEventListener("stellun:ask-prefill", onPrefill as EventListener);
+  }, []);
+
   // Auto-scroll only when the user is already near the bottom.
   useEffect(() => {
     const el = threadRef.current;

@@ -18,6 +18,8 @@ type Props = {
   onFilter: (k: FlowKind | "all") => void;
   onSelect: (p: FlowProfile) => void;
   onCompare: (p: FlowProfile | null) => void;
+  /** Opens the Custom shape modal (numbers or upload). */
+  onCustomOpen?: () => void;
 };
 
 export function LibraryPanel({
@@ -29,6 +31,7 @@ export function LibraryPanel({
   onFilter,
   onSelect,
   onCompare,
+  onCustomOpen,
 }: Props) {
   const list = filter === "all" ? profiles : profiles.filter((p) => p.kind === filter);
 
@@ -48,7 +51,13 @@ export function LibraryPanel({
             role="tab"
             aria-selected={filter === k.id}
             className={filter === k.id ? "is-active" : undefined}
-            onClick={() => onFilter(k.id)}
+            onClick={() => {
+              if (k.id === "custom") {
+                onCustomOpen?.();
+                return;
+              }
+              onFilter(k.id);
+            }}
           >
             {k.label}
           </button>

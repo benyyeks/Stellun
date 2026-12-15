@@ -24,10 +24,12 @@ import { ShapeEditor, type ShapeOverride } from "./shape-editor";
 import { RunCompare } from "./run-compare";
 import { addRun, makeRunRecord, type AirSettings, type RunRecord } from "@/lib/flow/compare";
 import { ImportPanel } from "./import-panel";
+import { CustomShapeModal } from "./custom-shape-modal";
 import { TunnelCanvas } from "./tunnel-canvas";
 import { PlotBuilder } from "./plot-dialog";
 import {
   buildCpSeries,
+  buildMultiRunCpSeries,
   buildRunCompareSeries,
   buildSweepSeries,
   type PlotAxis,
@@ -88,6 +90,7 @@ export function FlowWorkspace() {
   const [air, setAir] = useState<AirSettings>({ altitudeFt: 0, tempC: 15, humidityPct: 0 });
   const [sweepA, setSweepA] = useState<Sweep[]>([]);
   const [sweepB, setSweepB] = useState<Sweep[]>([]);
+  const [customOpen, setCustomOpen] = useState(false);
 
   /** The shape the tunnel uses: the default preset, or its edited copy. The default is never changed. */
   const activeProfile = useMemo<FlowProfile | null>(() => {
@@ -204,6 +207,16 @@ export function FlowWorkspace() {
 
   const resolveSeries = (x: PlotAxis, y: PlotAxis): PlotSeries[] => {
     if (x === "x_c" || y === "x_c" || x === "cp" || y === "cp") {
+      // Multi-run pressure: upper + lower for every saved run that stored Cp.
+      if (runs.length > 0) {
+        const multi = buildMultiRunCpSeries(runs);
+        if (multi.length) {
+          if (x === "cp" && y === "x_c") {
+            return multi.map((s) => ({ ...s, points: s.points.map((p) => ({ x: p.y, y: p.x })) }));
+          }
+          return multi;
+        }
+      }
       if (!solution || !activeProfile) return [];
       const series = buildCpSeries(solution.panel.midpoints, solution.panel.cp, activeProfile.name);
       if (x === "cp" && y === "x_c") {
@@ -211,12 +224,10 @@ export function FlowWorkspace() {
       }
       return series;
     }
-    // When the user has saved runs, the graph is a multi-run comparison:
-    // one full curve per saved run (distinct colour + legend). No single "live" overlay.
+    // Saved runs → one full curve each (Cl–α, polar, …).
     if (runs.length > 0) {
       return buildRunCompareSeries(runs, x, y, 0);
     }
-    // No saved runs yet — show the live shape sweep (and optional A/B shape compare).
     const sweeps: { id: string; label: string; points: SweepPoint[] }[] = [];
     if (activeProfile && sweepA.length) sweeps.push({ id: "a", label: activeProfile.name, points: toSweepPoints(sweepA) });
     if (compare && sweepB.length) sweeps.push({ id: "b", label: compare.name, points: toSweepPoints(sweepB) });
@@ -273,7 +284,15 @@ export function FlowWorkspace() {
     });
     lines.push(
       "",
-      "Structure your reply as: (1) Setup summary, (2) What changed between runs, (3) Observations from the coefficients, (4) Physical interpretation, (5) Caveats of this educational panel method.",
+      "Write a thorough teaching-style experiment brief. Use ONLY the numbers above — do not invent coefficients, Reynolds numbers, or percentages that are not listed.",
+      "Cover all of the following clearly:",
+      "1) Setup — shape(s), α, V∞, chord, air properties for each run.",
+      "2) What changed between runs — name each change and its effect direction (e.g. higher α → higher Cl until near stall).",
+      "3) Per-run readout — for each run state what worked well (e.g. attached flow, high L/D) and what is weaker or concerning (low L/D, separation flag, large |Cm|).",
+      "4) Comparison — which run is best for lift, for efficiency (L/D), and for mild pitching moment; say why using the table values.",
+      "5) Physical interpretation — boundary layer / pressure / stall intuition appropriate to a 2D panel + Squire–Young educational model.",
+      "6) Caveats — inviscid panel limits, post-stall not fully modelled, Cd is an estimate, 2D section vs 3D wing.",
+      "Write in clear paragraphs a student can follow. Prefer precision over filler; do not fabricate data.",
     );
     const prompt = lines.join("\n");
     window.dispatchEvent(new CustomEvent("stellun:ask-prefill", { detail: { prompt, open: true } }));
@@ -318,6 +337,7 @@ export function FlowWorkspace() {
                 onFilter={setFilter}
                 onSelect={setSelected}
                 onCompare={setCompare}
+                onCustomOpen={() => setCustomOpen(true)}
               />
             )}
             <ImportPanel onImport={onImport} />
@@ -330,6 +350,7 @@ export function FlowWorkspace() {
                   onChord={setChord}
                   onOverride={setOverride}
                   onReset={resetOverride}
+                  onOpenCustom={() => setCustomOpen(true)}
                 />
               </div>
             ) : null}
@@ -445,6 +466,22 @@ export function FlowWorkspace() {
           </section>
         </div>
       </div>
+      <CustomShapeModal
+        open={customOpen}
+        baseProfile={selected}
+        onClose={() => setCustomOpen(false)}
+        onApply={(p) => {
+          onImport(p);
+          if (p.id.endsWith("~edited") && selected) {
+            // override already baked into the profile copy
+            setOverrides((prev) => {
+              const next = { ...prev };
+              delete next[selected.id];
+              return next;
+            });
+          }
+        }}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /**
- * Shape editor: changes the body of the selected default shape. The default preset is never edited;
- * the change is kept as an override, and "Restore default shape" removes it.
+ * Shape editor: chord / diameter and ellipse ratio.
+ * Airfoil camber / thickness edits live in the Custom shape modal (fractions of chord or .dat upload).
  */
 import type { FlowProfile } from "@/lib/flow/types";
 import { EDIT_LIMITS } from "@/lib/flow/presets";
@@ -17,32 +17,19 @@ type Props = {
   onChord: (m: number) => void;
   onOverride: (o: ShapeOverride) => void;
   onReset: () => void;
+  onOpenCustom?: () => void;
 };
 
-const pct = (v: number) => Math.round(v * 1000) / 10;
-
-/** Values the editor shows: the override when present, otherwise the default preset's values. */
-export function airfoilValues(profile: FlowProfile, override: ShapeOverride | null) {
-  if (override && override.kind === "airfoil") return override;
-  return {
-    kind: "airfoil" as const,
-    camber: Number(profile.params["camber"] ?? 0),
-    camberLoc: Number(profile.params["camber_loc"] ?? 0.4),
-    thickness: Number(profile.params["thickness"] ?? 0.12),
-  };
-}
-
-export function ShapeEditor({ profile, override, chordM, onChord, onOverride, onReset }: Props) {
+export function ShapeEditor({ profile, override, chordM, onChord, onOverride, onReset, onOpenCustom }: Props) {
   const isAirfoil = profile.kind === "airfoil";
   const isEllipse = profile.kind === "ellipse";
   const isBluff = profile.kind === "cylinder" || profile.kind === "bluff";
   const body = isAirfoil ? "Chord c" : "Diameter D";
-  const air = airfoilValues(profile, override);
   const ellipseRatio =
     override && override.kind === "ellipse" ? override.axisRatio : Number(profile.params["axis_ratio"] ?? 2);
 
   const hint = isAirfoil
-    ? "Change the camber, its position, the thickness and the chord."
+    ? "Set chord here. Open Custom to edit camber, thickness, or upload a .dat file."
     : isEllipse
       ? "Change the axis ratio and the diameter."
       : isBluff
@@ -66,37 +53,6 @@ export function ShapeEditor({ profile, override, chordM, onChord, onOverride, on
           max={EDIT_LIMITS.chordM.max}
           onChange={onChord}
         />
-        {isAirfoil ? (
-          <>
-            <NumberStepper
-              label={<>Max camber m ({pct(air.camber).toFixed(1)}%)</>}
-              value={pct(air.camber)}
-              step={0.5}
-              decimals={1}
-              min={0}
-              max={9}
-              onChange={(v) => onOverride({ kind: "airfoil", camber: v / 100, camberLoc: air.camberLoc, thickness: air.thickness })}
-            />
-            <NumberStepper
-              label={<>Camber position p ({pct(air.camberLoc).toFixed(0)}% c)</>}
-              value={pct(air.camberLoc)}
-              step={5}
-              decimals={0}
-              min={10}
-              max={90}
-              onChange={(v) => onOverride({ kind: "airfoil", camber: air.camber, camberLoc: v / 100, thickness: air.thickness })}
-            />
-            <NumberStepper
-              label={<>Thickness t ({pct(air.thickness).toFixed(1)}% c)</>}
-              value={pct(air.thickness)}
-              step={0.5}
-              decimals={1}
-              min={4}
-              max={30}
-              onChange={(v) => onOverride({ kind: "airfoil", camber: air.camber, camberLoc: air.camberLoc, thickness: v / 100 })}
-            />
-          </>
-        ) : null}
         {isEllipse ? (
           <NumberStepper
             label={<>Axis ratio ({ellipseRatio.toFixed(1)}:1)</>}
@@ -109,6 +65,11 @@ export function ShapeEditor({ profile, override, chordM, onChord, onOverride, on
           />
         ) : null}
       </div>
+      {isAirfoil && onOpenCustom ? (
+        <button type="button" className="btn btn-sm" onClick={onOpenCustom} style={{ marginTop: 8 }}>
+          Custom airfoil…
+        </button>
+      ) : null}
       {override ? (
         <button type="button" className="btn btn-sm flow-reset" onClick={onReset}>
           Restore default shape

@@ -1,0 +1,59 @@
+/* --------------------------------------------------------------------------
+   Flow lab — Run simulation button + Compare runs Plot graph
+   Apply these rules in src/styles.css (replace the existing .flow-run-primary block).
+   -------------------------------------------------------------------------- */
+
+/* Run simulation: solid accent blue so the label stays readable in light mode.
+   Light palette uses --color-accent (#1f3555) / --color-accent-strong (#16273f). */
+.flow-run-primary {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-accent-strong, #16273f);
+  background: var(--color-accent, #1f3555);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+.flow-run-primary:hover:not(:disabled) {
+  background: var(--color-accent-strong, #16273f);
+  border-color: var(--color-accent-strong, #16273f);
+}
+.flow-run-primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.flow-run-primary:focus-visible {
+  outline: 2px solid var(--color-accent, #1f3555);
+  outline-offset: 2px;
+}
+
+/* Dark mode: slightly brighter fill so the button still reads as primary */
+@media (prefers-color-scheme: dark) {
+  .flow-run-primary {
+    background: #2a4a73;
+    border-color: #3d6aa0;
+    color: #f8fafc;
+  }
+  .flow-run-primary:hover:not(:disabled) {
+    background: #355a88;
+    border-color: #4a7ab8;
+  }
+}
+
+/* Compare runs — Plot graph control sits with Save / Export */
+.flow-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0 12px;
+}
+.flow-compare-plot {
+  min-height: 36px;
+}
+.flow-compare-plot:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

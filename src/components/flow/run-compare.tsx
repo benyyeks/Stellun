@@ -6,13 +6,15 @@ type Props = {
   onSave: () => void;
   onRemove: (id: string) => void;
   onClear: () => void;
+  /** Jump to the Graphs section (and optionally focus comparison series). */
+  onPlot?: () => void;
 };
 
 const signed = (x: number, digits: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${x.toFixed(digits)}` : "—");
 const fmt = (x: number, digits: number) => (Number.isFinite(x) ? x.toFixed(digits) : "—");
 
 /** Saved runs side by side. Results show the change from Run 1 (the first saved run). */
-export function RunCompare({ runs, canSave, onSave, onRemove, onClear }: Props) {
+export function RunCompare({ runs, canSave, onSave, onRemove, onClear, onPlot }: Props) {
   const base = runs[0];
   const inputRows: { label: string; value: (r: RunRecord) => string }[] = [
     { label: "Angle of attack α", value: (r) => `${r.alphaDeg.toFixed(1)}°` },
@@ -42,7 +44,9 @@ export function RunCompare({ runs, canSave, onSave, onRemove, onClear }: Props) 
     <section className="flow-compare glass glass-card" aria-label="Compare runs">
       <div className="flow-telemetry-bar">
         <h3 className="flow-telemetry-title">Compare runs</h3>
-        <span className="flow-meta">{runs.length} of {MAX_RUNS} saved</span>
+        <span className="flow-meta">
+          {runs.length} of {MAX_RUNS} saved
+        </span>
       </div>
       <div className="flow-run-actions">
         <button type="button" className="flow-run-button" onClick={onSave} disabled={!canSave || runs.length >= MAX_RUNS}>
@@ -51,12 +55,26 @@ export function RunCompare({ runs, canSave, onSave, onRemove, onClear }: Props) 
         <button type="button" className="flow-run-button" onClick={exportCsv} disabled={runs.length === 0}>
           Export CSV
         </button>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm flow-compare-plot"
+          onClick={onPlot}
+          disabled={!onPlot || runs.length === 0}
+          title={runs.length === 0 ? "Save at least one run to plot a comparison" : "Open graphs for these runs"}
+        >
+          Plot graph
+        </button>
         {runs.length > 0 && (
-          <button type="button" className="flow-run-link" onClick={onClear}>Clear all</button>
+          <button type="button" className="flow-run-link" onClick={onClear}>
+            Clear all
+          </button>
         )}
       </div>
       {runs.length === 0 ? (
-        <p className="flow-empty">Run a simulation, then save it. Up to four runs can be compared. Results show the change from Run 1.</p>
+        <p className="flow-empty">
+          Run a simulation, then save it. Up to four runs can be compared. Results show the change from Run 1. Use{" "}
+          <strong>Plot graph</strong> to chart saved runs in the Graphs section.
+        </p>
       ) : (
         <div className="flow-run-scroll">
           <table className="flow-run-table">
@@ -66,7 +84,9 @@ export function RunCompare({ runs, canSave, onSave, onRemove, onClear }: Props) 
                 {runs.map((r) => (
                   <th scope="col" key={r.id}>
                     <span>{r.label}</span>
-                    <button type="button" className="flow-run-remove" aria-label={`Remove ${r.label}`} onClick={() => onRemove(r.id)}>×</button>
+                    <button type="button" className="flow-run-remove" aria-label={`Remove ${r.label}`} onClick={() => onRemove(r.id)}>
+                      ×
+                    </button>
                     <small className="flow-run-delta">{r.profileName}</small>
                   </th>
                 ))}

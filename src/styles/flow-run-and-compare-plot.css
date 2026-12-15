@@ -1,10 +1,9 @@
 /* --------------------------------------------------------------------------
-   Flow lab — Run simulation button + Compare runs Plot graph
-   Apply these rules in src/styles.css (replace the existing .flow-run-primary block).
+   Flow lab — Run simulation contrast, Compare actions, layout hardening
+   Imported AFTER layout.css from index.css so these rules win.
    -------------------------------------------------------------------------- */
 
-/* Run simulation: solid accent blue so the label stays readable in light mode.
-   Light palette uses --color-accent (#1f3555) / --color-accent-strong (#16273f). */
+/* Run simulation: solid accent blue so the label stays readable in light mode. */
 .flow-run-primary {
   width: 100%;
   padding: 10px 14px;
@@ -29,7 +28,6 @@
   outline-offset: 2px;
 }
 
-/* Dark mode: slightly brighter fill so the button still reads as primary */
 @media (prefers-color-scheme: dark) {
   .flow-run-primary {
     background: #2a4a73;
@@ -42,7 +40,7 @@
   }
 }
 
-/* Compare runs — Plot graph control sits with Save / Export */
+/* Compare runs action row */
 .flow-run-actions {
   display: flex;
   flex-wrap: wrap;
@@ -50,10 +48,84 @@
   align-items: center;
   margin: 10px 0 12px;
 }
-.flow-compare-plot {
+.flow-compare-plot,
+.flow-compare-analyze {
   min-height: 36px;
 }
-.flow-compare-plot:disabled {
+.flow-compare-plot:disabled,
+.flow-compare-analyze:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* Layout hardening — kills the large empty side gap / horizontal drift */
+.flow-page {
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100%;
+}
+.flow-workspace {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  box-sizing: border-box;
+}
+.flow-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.flow-col {
+  min-width: 0;
+  max-width: 100%;
+}
+.flow-col-results,
+.flow-main {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Full-bleed hero without 100vw scrollbar gap */
+.flow-hero-banner {
+  position: relative;
+  left: auto;
+  right: auto;
+  margin-left: 0;
+  margin-right: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  /* Keep the blue band edge-to-edge via a pseudo that ignores parent padding */
+}
+.flow-workspace > .flow-hero-banner {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  box-sizing: border-box;
+}
+
+@media (max-width: 860px) {
+  .flow-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tunnel stage should always reserve vertical space */
+.flow-stage,
+.flow-tunnel-canvas {
+  max-width: 100%;
+}
+#flow-tunnel-view {
+  scroll-margin-top: calc(var(--header-h, 68px) + 16px);
+}
+#flow-graphs {
+  scroll-margin-top: calc(var(--header-h, 68px) + 16px);
 }

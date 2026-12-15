@@ -86,10 +86,12 @@ function studyPartnerSystem(researchCompact: string, baseSystem: string): string
     baseSystem,
     "",
     "Reply style for this turn:",
-    "- You are a calm study partner, not a search engine.",
-    "- Explain in clear paragraphs. Teach the idea; do not paste a numbered list of web results.",
-    "- Use the official notes below only as facts. If they are weak or off-topic, say what is still uncertain.",
-    "- You may end with a short Sources line of markdown links if helpful.",
+    "- Answer the question in the first sentence, then explain it in clear, warm paragraphs.",
+    "- Sound like a good teacher who enjoys the subject. Enthusiasm is welcome; exaggeration is not.",
+    "- Use the official notes below only as facts. If they do not cover a point, say so plainly and do not fill the gap from memory.",
+    "- Name a source in words when a sentence relies on it (for example, 'NASA's page says'). Do not write citation markers such as [1].",
+    "- Never invent a date, figure, name, or link. Add a Sources list only with URLs that appear in the notes.",
+    "- End with one short question or suggestion that invites the next step.",
     "",
     "Official notes:",
     researchCompact || "(none)",
@@ -213,38 +215,11 @@ export const Route = createFileRoute("/api/ask")({
           );
         };
 
-        // When we have web notes, prefer a non-stream study-partner reply first.
-        // Free streaming models often return an empty body with large research context.
-        if (researchBlock.trim()) {
-          try {
-            const partnerSystem = studyPartnerSystem(
-              compactResearchForModel(researchBlock, 1800),
-              system,
-            );
-            const written = await openRouterComplete({
-              apiKey,
-              system: partnerSystem,
-              messages: parsed.messages,
-              signal: request.signal,
-              maxTokens: 900,
-            });
-            if (written) {
-              await save(written).catch(() => {});
-              return new Response(written, {
-                headers: {
-                  "content-type": "text/plain; charset=utf-8",
-                  "cache-control": "no-store",
-                  "X-Stellun-Mode": "study-partner",
-                },
-              });
-            }
-          } catch (err) {
-            if (err instanceof DOMException && err.name === "AbortError") {
-              return new Response(null, { status: 499 });
-            }
-            console.warn("[stellun] study-partner complete failed", err);
-          }
-        }
+        // With web notes, the study-partner style is used for this reply. It still streams.
+        // If the model returns nothing, the research notes are sent instead (see deltaStream below).
+        const replySystem = researchBlock.trim()
+          ? studyPartnerSystem(compactResearchForModel(researchBlock, 1800), system)
+          : system;
 
         // The paid web plugin is used only when enabled and search is needed.
         const webPlugin = process.env["OPENROUTER_WEB_PLUGIN"] === "1" && needsWeb;
@@ -253,7 +228,7 @@ export const Route = createFileRoute("/api/ask")({
         try {
           result = await openRouterStream({
             apiKey,
-            system,
+            system: replySystem,
             messages: parsed.messages,
             signal: request.signal,
             webPlugin,
@@ -281,10 +256,9 @@ export const Route = createFileRoute("/api/ask")({
           try {
             const written = await openRouterComplete({
               apiKey,
-              system,
+              system: replySystem,
               messages: parsed.messages,
               signal: request.signal,
-              maxTokens: 900,
             });
             if (written) {
               await save(written).catch(() => {});

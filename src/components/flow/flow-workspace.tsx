@@ -373,6 +373,7 @@ export function FlowWorkspace() {
                 onSave={saveRun}
                 onRemove={(id) => setRuns((prev) => prev.filter((r) => r.id !== id))}
                 onClear={() => setRuns([])}
+                onPlot={scrollToGraphs}
               />
             </div>
           </section>

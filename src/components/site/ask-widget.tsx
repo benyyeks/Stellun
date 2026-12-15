@@ -53,14 +53,8 @@ export function AskWidget() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  useEffect(() => {
-    if (!onAsk) return;
-    abortRef.current?.abort();
-    localStorage.removeItem(KEY);
-    setConvId(null);
-    setMessages([]);
-    setOpen(false);
-  }, [onAsk]);
+  // Keep the floating conversation when visiting /ask so widget chats remain openable there.
+  // (Previously this effect archived and hid the widget, which blocked access to widget threads.)
 
   // Allow other pages (e.g. Flow lab) to open the widget with a prepared prompt.
   useEffect(() => {
@@ -208,8 +202,7 @@ export function AskWidget() {
     setInput("");
   };
 
-  if (onAsk) return null;
-
+  // Still hide on immersive Academy workspace only.
   if (path.startsWith("/academy/workspace")) return null;
 
   return (

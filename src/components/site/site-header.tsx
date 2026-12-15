@@ -226,6 +226,10 @@ export function SiteHeader() {
                 About
               </Link>
             )}
+            {/* Stellun AI — desktop primary nav (mobile keeps its own entry in the sheet) */}
+            <Link to="/ask" aria-current={isMatch(pathname, "/ask") ? "page" : undefined}>
+              Stellun AI
+            </Link>
           </nav>
 
           <div className="header-actions">

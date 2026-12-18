@@ -85,6 +85,98 @@ jobs:
           cat > /tmp/wrap.py <<'PY'
           import json, sys
           group = sys.argv[1]
+# STELLUN CelesTrak and Mars ingest.
+# GitHub fetches the CelesTrak groups and the Mars Perseverance feed, then posts them to /api/public/ingest,
+# which stores them in Supabase. The site only reads from Supabase.
+# Scheduled: every 2 hours, everything. Manual: pick one item from the dropdown, or all.
+# Secrets: STELLUN_CRON_SECRET, STELLUN_SITE_URL (= https://stellun.space)
+#
+# Failure policy (soft):
+# - Connect timeouts / unreachable celestrak.org: stop further CT groups after 2 host failures.
+# - Partial CT failure does not fail the workflow if at least one item (e.g. Mars) ingested.
+# - Last-good data in Supabase is left alone when a fetch fails (ingest is only called on success).
+
+name: Stellun CelesTrak ingest
+
+on:
+  schedule:
+    - cron: "5 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      group:
+        description: "Pick one CelesTrak group or mars, or all"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - "all"
+          - "mars"
+          - "galileo"
+          - "glo-ops"
+          - "beidou"
+          - "visual"
+          - "19820"
+          - "stations"
+          - "iridium-NEXT"
+          - "weather"
+          - "science"
+          - "resource"
+          - "gps-ops"
+          - "starlink"
+          - "active"
+          - "geo"
+          - "cosmos-2251-debris"
+          - "iridium-33-debris"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stellun-celestrak-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Fetch CelesTrak groups and Mars, send to STELLUN
+        env:
+          SECRET: ${{ secrets.STELLUN_CRON_SECRET }}
+          BASE: ${{ secrets.STELLUN_SITE_URL }}
+          ONLY: ${{ github.event.inputs.group }}
+        run: |
+          set -uo pipefail
+          if [ -z "${SECRET:-}" ]; then
+            echo "Missing STELLUN_CRON_SECRET"
+            exit 1
+          fi
+          BASE="${BASE:-https://stellun.space}"
+          BASE="${BASE%/}"
+
+          ALL="stations iridium-NEXT weather science resource gps-ops galileo glo-ops beidou visual 19820 starlink active geo cosmos-2251-debris iridium-33-debris"
+          REQ="${ONLY:-all}"
+          if [ -z "$REQ" ] || [ "$REQ" = "all" ]; then
+            CT_GROUPS="$ALL"
+            DO_MARS=1
+          elif [ "$REQ" = "mars" ]; then
+            CT_GROUPS=""
+            DO_MARS=1
+          else
+            CT_GROUPS="$REQ"
+            DO_MARS=0
+          fi
+          for G in $CT_GROUPS; do
+            case " $ALL " in
+              *" $G "*) ;;
+              *) echo "Unknown group '$G'. Allowed: $ALL mars"; exit 1 ;;
+            esac
+          done
+          echo "CelesTrak groups this run: ${CT_GROUPS:-none} | Mars: $DO_MARS"
+
+          cat > /tmp/wrap.py <<'PY'
+          import json, sys
+          group = sys.argv[1]
           raw = open("/tmp/ct.json", "rb").read()
           try:
               data = json.loads(raw)
@@ -118,7 +210,17 @@ jobs:
 
           FAILED=""
           SKIPPED=""
+          OK_COUNT=0
+          CT_HOST_FAILS=0
+          CT_HOST_GIVE_UP=0
+
           for G in $CT_GROUPS; do
+            if [ "$CT_HOST_GIVE_UP" = "1" ]; then
+              echo "$G: skipped — celestrak.org unreachable earlier this run (keeping last-good cache)"
+              FAILED="$FAILED $G"
+              continue
+            fi
+
             case "$G" in
               ''|*[!0-9]*) URL="https://celestrak.org/NORAD/elements/gp.php?GROUP=${G}&FORMAT=json" ;;
               *)           URL="https://celestrak.org/NORAD/elements/gp.php?CATNR=${G}&FORMAT=json" ;;
@@ -126,9 +228,12 @@ jobs:
             FETCH_OK=0
             SKIP_THIS=0
             for TRY in 1 2; do
-              CODE=$(curl -sS -o /tmp/ct.json -w "%{http_code}" --max-time 180 "$URL" || echo "000")
+              # Connect timeout is short so a blocked/down host does not burn \~2 minutes per attempt.
+              CODE=$(curl -sS -o /tmp/ct.json -w "%{http_code}" \
+                --connect-timeout 20 --max-time 90 "$URL" || echo "000")
               if [ "$CODE" = "200" ] && python3 /tmp/wrap.py "$G"; then
                 FETCH_OK=1
+                CT_HOST_FAILS=0
                 break
               fi
               if [ "$CODE" = "404" ]; then
@@ -136,14 +241,28 @@ jobs:
                 SKIP_THIS=1
                 break
               fi
-              echo "$G: no usable data from CelesTrak (HTTP $CODE, attempt $TRY). Waiting 60 s before any retry."
-              sleep 60
+              # 000 / connect failures: host unreachable or firewalled from this runner IP
+              if [ "$CODE" = "000" ]; then
+                CT_HOST_FAILS=$((CT_HOST_FAILS + 1))
+                echo "$G: cannot reach celestrak.org (HTTP 000, attempt $TRY). Host fail streak=$CT_HOST_FAILS"
+                if [ "$CT_HOST_FAILS" -ge 2 ]; then
+                  echo "CelesTrak host unreachable twice — aborting remaining CT groups this run (Mars still runs)."
+                  CT_HOST_GIVE_UP=1
+                  break
+                fi
+                sleep 20
+                continue
+              fi
+              echo "$G: no usable data from CelesTrak (HTTP $CODE, attempt $TRY). Waiting 30 s before any retry."
+              sleep 30
             done
+
             if [ "$SKIP_THIS" = "1" ]; then
               SKIPPED="$SKIPPED $G"
               sleep 10
               continue
             fi
+
             OK=0
             if [ "$FETCH_OK" = "1" ]; then
               for POST_TRY in 1 2 3; do
@@ -158,15 +277,21 @@ jobs:
                 sleep 30
               done
             fi
-            if [ "$OK" != "1" ]; then FAILED="$FAILED $G"; fi
-            sleep 10
+            if [ "$OK" = "1" ]; then
+              OK_COUNT=$((OK_COUNT + 1))
+            else
+              FAILED="$FAILED $G"
+            fi
+            # Gentle pacing between groups when the host is healthy
+            sleep 15
           done
           if [ -n "$SKIPPED" ]; then echo "Skipped (no current CelesTrak record):$SKIPPED"; fi
 
           if [ "$DO_MARS" = "1" ]; then
             OKM=0
             for TRY in 1 2; do
-              CODE=$(curl -sS -o /tmp/mars.json -w "%{http_code}" --max-time 120 \
+              CODE=$(curl -sS -o /tmp/mars.json -w "%{http_code}" \
+                --connect-timeout 20 --max-time 120 \
                 "https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&num=48&page=0&format=json&order=sol+desc" || echo "000")
               if [ "$CODE" = "200" ] && python3 /tmp/wrap_mars.py; then
                 RESP=$(curl -sS --max-time 180 -X POST \
@@ -181,11 +306,20 @@ jobs:
               fi
               sleep 20
             done
-            if [ "$OKM" != "1" ]; then FAILED="$FAILED mars"; fi
+            if [ "$OKM" = "1" ]; then
+              OK_COUNT=$((OK_COUNT + 1))
+            else
+              FAILED="$FAILED mars"
+            fi
           fi
 
           if [ -n "$FAILED" ]; then
             echo "Failed:$FAILED"
+            if [ "$OK_COUNT" -gt 0 ]; then
+              echo "WARN: partial success ($OK_COUNT item(s) ingested). Keeping last-good cache for failed groups. Soft-OK."
+              exit 0
+            fi
+            echo "Nothing ingested this run."
             exit 1
           fi
           echo "All ingested"

@@ -3,6 +3,8 @@ import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getAPOD } from "@/lib/rpc/stellun-data.functions";
 import { EmptyState } from "@/components/site/data-state";
 
+const apodPreviewImage = "https://stellun.space/api/og/apod";
+
 const apodQueryOptions = queryOptions({
   queryKey: ["stellun", "apod"],
   queryFn: () => getAPOD(),
@@ -27,7 +29,6 @@ export const Route = createFileRoute("/apod")({
   },
   head: ({ loaderData }) => {
     const apod = loaderData?.apod;
-    const img = apod?.hdurl || apod?.url || "";
     const title = apod?.title
       ? `${apod.title} · STELLUN`
       : "Astronomy Picture of the Day · STELLUN";
@@ -43,13 +44,11 @@ export const Route = createFileRoute("/apod")({
           property: "og:url",
           content: "https://stellun.space/apod",
         },
-        ...(img
-          ? [
-              { property: "og:image", content: img },
-              { name: "twitter:card", content: "summary_large_image" },
-              { name: "twitter:image", content: img },
-            ]
-          : [{ name: "twitter:card", content: "summary_large_image" }]),
+        { property: "og:image", content: apodPreviewImage },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: apodPreviewImage },
       ],
     };
   },
@@ -63,11 +62,10 @@ function ApodPage() {
   const title = apod?.title || "Astronomy Picture of the Day";
   const explanation = (apod?.explanation || "").trim();
 
-  // Dynamic document meta for crawlers that execute limited JS is weak;
-  // inject tags when we have data (helps some in-app browsers).
+  // Keep browser-side metadata aligned with the server-rendered social card.
   if (typeof document !== "undefined" && img) {
     const setMeta = (property: string, content: string, isName = false) => {
-      const sel = isName ? `meta[name="\( {property}"]` : `meta[property=" \){property}"]`;
+      const sel = isName ? `meta[name="${property}"]` : `meta[property="${property}"]`;
       let el = document.head.querySelector(sel) as HTMLMetaElement | null;
       if (!el) {
         el = document.createElement("meta");
@@ -79,11 +77,13 @@ function ApodPage() {
     };
     setMeta("og:title", `${title} · STELLUN`);
     setMeta("og:description", explanation.slice(0, 200) || "NASA APOD on STELLUN");
-    setMeta("og:image", img);
+    setMeta("og:image", apodPreviewImage);
+    setMeta("og:image:width", "1200");
+    setMeta("og:image:height", "630");
     setMeta("og:url", "https://stellun.space/apod");
     setMeta("og:type", "website");
     setMeta("twitter:card", "summary_large_image", true);
-    setMeta("twitter:image", img, true);
+    setMeta("twitter:image", apodPreviewImage, true);
     document.title = `${title} · STELLUN`;
   }
 

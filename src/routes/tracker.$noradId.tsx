@@ -25,6 +25,7 @@ export const Route = createFileRoute("/tracker/$noradId")({
   head: ({ params }) => ({
     meta: [
       { title: `Catalog Object ${params.noradId} - STELLUN` },
+      { property: "og:url", content: `https://stellun.space/tracker/${params.noradId}` },
       {
         name: "description",
         content: `Live position, ground track, and orbital elements for satellite catalog object ${params.noradId}, propagated from the latest published element set.`,
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/tracker/$noradId")({
         content: `Live position, ground track, and orbital elements for catalog object ${params.noradId}.`,
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SatelliteDetailPage,

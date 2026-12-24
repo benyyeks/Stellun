@@ -22,12 +22,13 @@ export const Route = createFileRoute("/launches")({
           "Upcoming orbital launches worldwide with live countdowns: rocket, provider, pad, and mission details from The Space Devs Launch Library 2.",
       },
       { property: "og:title", content: "Launch Schedule - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/launches" },
       {
         property: "og:description",
         content: "Upcoming orbital launches with live countdowns, from The Space Devs Launch Library 2.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   loader: async ({ context }) => {

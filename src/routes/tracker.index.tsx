@@ -25,6 +25,7 @@ export const Route = createFileRoute("/tracker/")({
   head: () => ({
     meta: [
       { title: "Orbit Tracker - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/tracker" },
       {
         name: "description",
         content:

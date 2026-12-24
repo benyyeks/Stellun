@@ -30,6 +30,7 @@ export const Route = createFileRoute("/deepspace/")({
   head: () => ({
     meta: [
       { title: "Deep Space - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/deepspace" },
       {
         name: "description",
         content:
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/deepspace/")({
         content:
           "A to-scale 3D model of the solar system with true planetary positions and live probe distances from JPL Horizons.",
       },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: DeepSpacePage,

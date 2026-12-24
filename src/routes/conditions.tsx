@@ -11,6 +11,15 @@ export const Route = createFileRoute("/conditions")({
   head: () => ({
     meta: [
       { title: "Observing conditions - STELLUN" },
+      { property: "og:title", content: "Observing conditions - STELLUN" },
+      {
+        property: "og:description",
+        content:
+          "Local temperature, cloud cover, and precipitation through the day for stargazing plans. Educational use — not an official forecast service.",
+      },
+      { property: "og:url", content: "https://stellun.space/conditions" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:

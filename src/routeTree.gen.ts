@@ -51,6 +51,7 @@ import { Route as AuthenticatedAcademyQuizRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAcademySettingsRouteImport } from './routes/_authenticated/academy.settings'
 import { Route as AuthenticatedAcademyShelfRouteImport } from './routes/_authenticated/academy.shelf'
 import { Route as AuthenticatedAcademyWorkspacesRouteImport } from './routes/_authenticated/academy.workspaces'
+import { Route as ApiOgApodRouteImport } from './routes/api/og/apod'
 import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
 import { Route as ApiPublicRefreshRouteImport } from './routes/api/public/refresh'
 import { Route as ApiPublicRefreshNewsRouteImport } from './routes/api/public/refresh-news'
@@ -275,6 +276,11 @@ const AuthenticatedAcademyWorkspacesRoute =
     path: '/workspaces',
     getParentRoute: () => AuthenticatedAcademyRoute,
   } as any)
+const ApiOgApodRoute = ApiOgApodRouteImport.update({
+  id: '/api/og/apod',
+  path: '/api/og/apod',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicIngestRoute = ApiPublicIngestRouteImport.update({
   id: '/api/public/ingest',
   path: '/api/public/ingest',
@@ -350,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/academy/settings': typeof AuthenticatedAcademySettingsRoute
   '/academy/shelf': typeof AuthenticatedAcademyShelfRoute
   '/academy/workspaces': typeof AuthenticatedAcademyWorkspacesRoute
+  '/api/og/apod': typeof ApiOgApodRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/refresh': typeof ApiPublicRefreshRoute
   '/api/public/refresh-news': typeof ApiPublicRefreshNewsRoute
@@ -396,6 +403,7 @@ export interface FileRoutesByTo {
   '/academy/settings': typeof AuthenticatedAcademySettingsRoute
   '/academy/shelf': typeof AuthenticatedAcademyShelfRoute
   '/academy/workspaces': typeof AuthenticatedAcademyWorkspacesRoute
+  '/api/og/apod': typeof ApiOgApodRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/refresh': typeof ApiPublicRefreshRoute
   '/api/public/refresh-news': typeof ApiPublicRefreshNewsRoute
@@ -447,6 +455,7 @@ export interface FileRoutesById {
   '/_authenticated/academy/settings': typeof AuthenticatedAcademySettingsRoute
   '/_authenticated/academy/shelf': typeof AuthenticatedAcademyShelfRoute
   '/_authenticated/academy/workspaces': typeof AuthenticatedAcademyWorkspacesRoute
+  '/api/og/apod': typeof ApiOgApodRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/refresh': typeof ApiPublicRefreshRoute
   '/api/public/refresh-news': typeof ApiPublicRefreshNewsRoute
@@ -498,6 +507,7 @@ export interface FileRouteTypes {
     | '/academy/settings'
     | '/academy/shelf'
     | '/academy/workspaces'
+    | '/api/og/apod'
     | '/api/public/ingest'
     | '/api/public/refresh'
     | '/api/public/refresh-news'
@@ -544,6 +554,7 @@ export interface FileRouteTypes {
     | '/academy/settings'
     | '/academy/shelf'
     | '/academy/workspaces'
+    | '/api/og/apod'
     | '/api/public/ingest'
     | '/api/public/refresh'
     | '/api/public/refresh-news'
@@ -594,6 +605,7 @@ export interface FileRouteTypes {
     | '/_authenticated/academy/settings'
     | '/_authenticated/academy/shelf'
     | '/_authenticated/academy/workspaces'
+    | '/api/og/apod'
     | '/api/public/ingest'
     | '/api/public/refresh'
     | '/api/public/refresh-news'
@@ -627,6 +639,7 @@ export interface RootRouteChildren {
   ApiDailyPlanRoute: typeof ApiDailyPlanRoute
   ApiQuizRoute: typeof ApiQuizRoute
   ListShareIdRoute: typeof ListShareIdRoute
+  ApiOgApodRoute: typeof ApiOgApodRoute
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
   ApiPublicRefreshRoute: typeof ApiPublicRefreshRoute
   ApiPublicRefreshNewsRoute: typeof ApiPublicRefreshNewsRoute
@@ -928,6 +941,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAcademyWorkspacesRouteImport
       parentRoute: typeof AuthenticatedAcademyRoute
     }
+    '/api/og/apod': {
+      id: '/api/og/apod'
+      path: '/api/og/apod'
+      fullPath: '/api/og/apod'
+      preLoaderRoute: typeof ApiOgApodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ingest': {
       id: '/api/public/ingest'
       path: '/api/public/ingest'
@@ -1080,6 +1100,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDailyPlanRoute: ApiDailyPlanRoute,
   ApiQuizRoute: ApiQuizRoute,
   ListShareIdRoute: ListShareIdRoute,
+  ApiOgApodRoute: ApiOgApodRoute,
   ApiPublicIngestRoute: ApiPublicIngestRoute,
   ApiPublicRefreshRoute: ApiPublicRefreshRoute,
   ApiPublicRefreshNewsRoute: ApiPublicRefreshNewsRoute,

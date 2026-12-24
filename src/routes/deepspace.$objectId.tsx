@@ -56,6 +56,7 @@ export const Route = createFileRoute("/deepspace/$objectId")({
     return {
       meta: [
         { title: `${name} - Deep Space - STELLUN` },
+        { property: "og:url", content: `https://stellun.space/deepspace/${encodeURIComponent(params.objectId)}` },
         {
           name: "description",
           content: r
@@ -70,7 +71,7 @@ export const Route = createFileRoute("/deepspace/$objectId")({
             ? `${name}: live position, orbital elements, and telemetry in the STELLUN deep space model.`
             : "Object profile in the STELLUN deep space model.",
         },
-        { name: "twitter:card", content: "summary" },
+        { name: "twitter:card", content: "summary_large_image" },
       ],
     };
   },

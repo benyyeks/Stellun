@@ -6,6 +6,7 @@ export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
       { title: "Privacy Policy - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/privacy" },
       { property: "og:title", content: "Privacy Policy - STELLUN" },
       { property: "og:description", content: "How STELLUN handles your data: what we keep, on your device or ours, and your choices." },
       { property: "og:image", content: "https://stellun.space/og-privacy.png" },
@@ -14,11 +15,6 @@ export const Route = createFileRoute("/privacy")({
         name: "description",
         content:
           "STELLUN privacy policy: accounts, location, AI chats, cookies, third-party processors, and how to delete your data.",
-      },
-      { property: "og:title", content: "Privacy Policy - STELLUN" },
-      {
-        property: "og:description",
-        content: "What STELLUN collects, who processes it, and your choices.",
       },
       { property: "og:type", content: "website" },
     ],

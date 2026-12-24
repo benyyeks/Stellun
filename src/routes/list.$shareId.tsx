@@ -16,7 +16,7 @@ export const Route = createFileRoute("/list/$shareId")({
       return { found: false, title: null, includeNotes: false, books: [] };
     }
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     const title = loaderData?.found
       ? `${loaderData.title || "Shared reading list"} — STELLUN`
       : "Reading list unavailable — STELLUN";
@@ -31,8 +31,12 @@ export const Route = createFileRoute("/list/$shareId")({
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
+        {
+          property: "og:url",
+          content: `https://stellun.space/list/${encodeURIComponent(params.shareId)}`,
+        },
         { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary" },
+        { name: "twitter:card", content: "summary_large_image" },
         ...(loaderData?.found ? [] : [{ name: "robots", content: "noindex" }]),
       ],
     };

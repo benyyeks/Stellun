@@ -16,6 +16,7 @@ export const Route = createFileRoute("/mars")({
   head: () => ({
     meta: [
       { title: "Mars - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/mars" },
       {
         name: "description",
         content:
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/mars")({
         content: "Live Earth-Mars geometry and NASA rover imagery on STELLUN.",
       },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: MarsPage,

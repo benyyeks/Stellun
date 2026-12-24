@@ -5,6 +5,7 @@ export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
       { title: "About STELLUN — learn astronomy, aviation, aerospace and STEM" },
+      { property: "og:url", content: "https://stellun.space/about" },
       {
         name: "description",
         content:
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/about")({
           "Every STELLUN figure is fetched live or computed from a documented formula. See the full source list and methodology.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AboutPage,

@@ -5,6 +5,7 @@ export const Route = createFileRoute("/flow")({
   head: () => ({
     meta: [
       { title: "2D Flow Tunnel · STELLUN" },
+      { property: "og:url", content: "https://stellun.space/flow" },
       {
         name: "description",
         content:
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/flow")({
         content:
           "Inspect airfoils and canonical sections in a client-side 2D test section.",
       },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: FlowPage,

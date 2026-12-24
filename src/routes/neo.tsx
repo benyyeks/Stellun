@@ -13,6 +13,7 @@ export const Route = createFileRoute("/neo")({
   head: () => ({
     meta: [
       { title: "Asteroid Watch - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/neo" },
       {
         name: "description",
         content:
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/neo")({
         content: "This week's near-Earth asteroid approaches with verified size, speed, and miss distance from NASA NeoWs.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   loader: async ({ context }) => {

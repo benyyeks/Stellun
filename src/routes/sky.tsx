@@ -21,6 +21,7 @@ export const Route = createFileRoute("/sky")({
   head: () => ({
     meta: [
       { title: "Sky Tonight - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/sky" },
       {
         name: "description",
         content:
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/sky")({
         content: "Live moon phase and visible-planet altitudes for your location.",
       },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SkyPage,

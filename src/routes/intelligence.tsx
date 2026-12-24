@@ -21,6 +21,7 @@ export const Route = createFileRoute("/intelligence")({
   head: () => ({
     meta: [
       { title: "Mission Intelligence - Space Mission Directory - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/intelligence" },
       {
         name: "description",
         content:

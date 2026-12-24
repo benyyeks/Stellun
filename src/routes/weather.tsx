@@ -12,6 +12,7 @@ export const Route = createFileRoute("/weather")({
   head: () => ({
     meta: [
       { title: "Space Weather - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/weather" },
       {
         name: "description",
         content:
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/weather")({
         content: "Live solar wind, Kp index, X-ray flux, and space weather alerts from NOAA and NASA.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   loader: async ({ context }) => {

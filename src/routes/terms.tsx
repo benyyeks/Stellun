@@ -7,6 +7,7 @@ export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
       { title: "Terms of Service - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/terms" },
       {
         name: "description",
         content:
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/terms")({
         content: "Rules for using STELLUN’s space data tools, accounts, and AI assistant.",
       },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: TermsPage,

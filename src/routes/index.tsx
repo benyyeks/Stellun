@@ -68,44 +68,22 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:title", content: "STELLUN · Learn astronomy, aviation, aerospace and STEM" },
       { property: "og:url", content: "https://stellun.space/" },
-      { property: "og:image", content: "https://stellun.space/og-home.png" },
+      { property: "og:image", content: "https://stellun.space/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://stellun.space/og-home.png" },
+      { name: "twitter:image", content: "https://stellun.space/og-image.png" },
       {
         property: "og:description",
         content:
           "Live orbital context, sky tonight, space weather, launches, and mission intelligence — educational tools from public science feeds.",
       },
       { property: "og:type", content: "website" },
-      {
-        property: "og:url",
-        content: "https://stellun.space/",
-      },
-      { property: "og:title", content: "STELLUN · Space intelligence dashboard" },
-{
-  property: "og:description",
-  content:
-    "Orbit tracking, sky conditions, space weather, launches, and missions — educational space tools.",
-},
-{ property: "og:type", content: "website" },
-{ property: "og:url", content: "https://stellun.space/" },
-{ property: "og:image", content: "https://stellun.space/og-image.png" },
-{ property: "og:image:width", content: "1200" },
-{ property: "og:image:height", content: "630" },
-{ name: "twitter:card", content: "summary_large_image" },
-{ name: "twitter:title", content: "STELLUN · Space intelligence dashboard" },
-{
-  name: "twitter:description",
-  content:
-    "Orbit tracking, sky conditions, space weather, launches, and missions — educational space tools.",
-},
-{ name: "twitter:image", content: "https://stellun.space/og-image.png" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "STELLUN · Space intelligence dashboard" },
+      { name: "twitter:title", content: "STELLUN · Learn astronomy, aviation, aerospace and STEM" },
       {
         name: "twitter:description",
         content:
-          "Orbit tracking, sky conditions, space weather, launches, and missions — educational space tools.",
+          "Live orbital context, sky tonight, space weather, launches, and mission intelligence — educational tools from public science feeds.",
       },
     ],
   }),

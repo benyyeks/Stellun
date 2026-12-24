@@ -12,6 +12,7 @@ export const Route = createFileRoute("/roman")({
   head: () => ({
     meta: [
       { title: "Nancy Grace Roman Space Telescope - STELLUN" },
+      { property: "og:url", content: "https://stellun.space/roman" },
       {
         name: "description",
         content:

@@ -1,0 +1,88 @@
+name: Refresh social preview snapshots
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stellun-og-snapshots
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_URL: https://stellun.space
+    steps:
+      - name: Install Chromium
+        run: npx --yes playwright@1.58.2 install --with-deps chromium
+
+      - name: Capture current public pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p snapshots
+          routes=(
+            "home|/"
+            "about|/about"
+            "apod|/apod"
+            "launches|/launches"
+            "sky|/sky"
+            "tracker|/tracker"
+            "satellite|/tracker/25544"
+            "weather|/weather"
+            "conditions|/conditions"
+            "neo|/neo"
+            "deepspace|/deepspace"
+            "mars|/mars"
+            "roman|/roman"
+            "flow|/flow"
+            "intelligence|/intelligence"
+            "reading-list|/academy?tab=resources"
+            "privacy|/privacy"
+            "terms|/terms"
+            "deepspace-sun|/deepspace/sun"
+            "deepspace-mercury|/deepspace/mercury"
+            "deepspace-venus|/deepspace/venus"
+            "deepspace-earth|/deepspace/earth"
+            "deepspace-mars|/deepspace/mars"
+            "deepspace-jupiter|/deepspace/jupiter"
+            "deepspace-saturn|/deepspace/saturn"
+            "deepspace-uranus|/deepspace/uranus"
+            "deepspace-neptune|/deepspace/neptune"
+            "deepspace-voyager1|/deepspace/voyager1"
+            "deepspace-voyager2|/deepspace/voyager2"
+            "deepspace-newhorizons|/deepspace/newhorizons"
+            "deepspace-parkersolarprobe|/deepspace/parkersolarprobe"
+            "deepspace-jwst|/deepspace/jwst"
+            "deepspace-roman|/deepspace/roman"
+            "deepspace-juno|/deepspace/juno"
+          )
+
+          for route in "${routes[@]}"; do
+            slug="${route%%|*}"
+            path="${route#*|}"
+            echo "Capturing ${slug} (${SITE_URL}${path})"
+            npx --yes playwright@1.58.2 screenshot \
+              --browser chromium \
+              --viewport-size="1200,630" \
+              --wait-for-timeout=5000 \
+              "${SITE_URL}${path}" \
+              "snapshots/${slug}.png"
+          done
+
+      - name: Replace the rolling snapshot release assets
+        run: |
+          if ! gh release view og-snapshots >/dev/null 2>&1; then
+            gh release create og-snapshots \
+              --title "Rolling social preview snapshots" \
+              --notes "Automatically refreshed screenshots used by STELLUN social previews." \
+              --prerelease
+          fi
+          gh release upload og-snapshots snapshots/*.png --clobber

@@ -66,6 +66,8 @@ export const Route = createFileRoute("/")({
         "An open-access platform for students, researchers and enthusiasts in aerospace, aviation, astronomy and STEM. Track the ISS and satellites, follow space weather and launches, and learn with the Academy.",
       openGraphDescription:
         "Live orbital context, sky tonight, space weather, launches, and mission intelligence — educational tools from public science feeds.",
+      twitterDescription:
+        "Live orbital context, sky tonight, space weather, launches, and mission intelligence — educational tools from public science feeds.",
       canonicalPath: "/",
       image: SEO_IMAGES.home,
     }),

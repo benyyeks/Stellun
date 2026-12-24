@@ -64,12 +64,13 @@ function ApodPage() {
     };
     setMeta("og:title", `${title} · STELLUN`);
     setMeta("og:description", explanation.slice(0, 200) || "NASA APOD on STELLUN");
-    setMeta("og:image", "https://stellun.space/api/og/apod");
+    const snapshotUrl = `https://stellun.space${SEO_IMAGES.apod.src}`;
+    setMeta("og:image", snapshotUrl);
     setMeta("og:image:alt", SEO_IMAGES.apod.alt);
     setMeta("og:url", "https://stellun.space/apod");
     setMeta("og:type", "website");
     setMeta("twitter:card", "summary_large_image", true);
-    setMeta("twitter:image", "https://stellun.space/api/og/apod", true);
+    setMeta("twitter:image", snapshotUrl, true);
     setMeta("twitter:image:alt", SEO_IMAGES.apod.alt, true);
     document.title = `${title} · STELLUN`;
   }

@@ -103,10 +103,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "A learning platform for astronomy, aviation, aerospace and STEM, with space data from NASA, NOAA, CelesTrak and JPL.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:locale", content: "en_US" },
       { property: "og:site_name", content: "STELLUN" },
       { property: "og:image", content: "https://stellun.space/og-image.png" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
       {
         property: "og:image:alt",
         content: "STELLUN: a learning platform for astronomy, aviation, aerospace and STEM",

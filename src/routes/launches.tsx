@@ -10,27 +10,20 @@ import { PastLaunches } from "@/components/launches/past-launches";
 import { useNow } from "@/hooks/use-now";
 import { formatElapsed, launchStream, type LaunchStream } from "@/lib/domain/launch-live";
 import { PageHeroSkeleton, StatGridSkeleton, LaunchListSkeleton } from "@/components/site/page-skeleton";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/launches")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Launch Schedule - STELLUN" },
-      {
-        name: "description",
-        content:
-          "Upcoming orbital launches worldwide with live countdowns: rocket, provider, pad, and mission details from The Space Devs Launch Library 2.",
-      },
-      { property: "og:title", content: "Launch Schedule - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/launches" },
-      {
-        property: "og:description",
-        content: "Upcoming orbital launches with live countdowns, from The Space Devs Launch Library 2.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Launch Schedule - STELLUN",
+      description:
+        "Upcoming orbital launches worldwide with live countdowns: rocket, provider, pad, and mission details from The Space Devs Launch Library 2.",
+      openGraphDescription:
+        "Upcoming orbital launches with live countdowns, from The Space Devs Launch Library 2.",
+      canonicalPath: "/launches",
+      image: SEO_IMAGES.launches,
+    }),
   loader: async ({ context }) => {
     // Best effort: if the upstream is down during SSR, the client retries.
     await Promise.allSettled([context.queryClient.ensureQueryData(launchesQueryOptions)]);

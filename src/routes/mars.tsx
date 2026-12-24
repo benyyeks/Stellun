@@ -10,27 +10,19 @@ import {
 import { fmtAU, fmtKm, lightTimeFromAU } from "@/lib/client/format";
 import { useNow } from "@/hooks/use-now";
 import { MarsImageGallery } from "@/components/mars/mars-image-gallery";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/mars")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Mars - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/mars" },
-      {
-        name: "description",
-        content:
-          "Earth-Mars distance and light time from JPL elements, plus Perseverance and Curiosity surface imagery.",
-      },
-      { property: "og:title", content: "Mars - STELLUN" },
-      {
-        property: "og:description",
-        content: "Live Earth-Mars geometry and NASA rover imagery on STELLUN.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Mars - STELLUN",
+      description:
+        "Earth-Mars distance and light time from JPL elements, plus Perseverance and Curiosity surface imagery.",
+      openGraphDescription: "Live Earth-Mars geometry and NASA rover imagery on STELLUN.",
+      canonicalPath: "/mars",
+      image: SEO_IMAGES.mars,
+    }),
   component: MarsPage,
 });
 

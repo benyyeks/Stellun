@@ -1,24 +1,19 @@
 // STELLUN Privacy policy — written to match the live product (accounts, AI,
 // location, captcha, hosting processors). Update this page when data practices change.
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy Policy - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/privacy" },
-      { property: "og:title", content: "Privacy Policy - STELLUN" },
-      { property: "og:description", content: "How STELLUN handles your data: what we keep, on your device or ours, and your choices." },
-      { property: "og:image", content: "https://stellun.space/og-privacy.png" },
-      { name: "twitter:image", content: "https://stellun.space/og-privacy.png" },
-      {
-        name: "description",
-        content:
-          "STELLUN privacy policy: accounts, location, AI chats, cookies, third-party processors, and how to delete your data.",
-      },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Privacy Policy - STELLUN",
+      description:
+        "STELLUN privacy policy: accounts, location, AI chats, cookies, third-party processors, and how to delete your data.",
+      openGraphDescription:
+        "How STELLUN handles your data: what we keep, on your device or ours, and your choices.",
+      canonicalPath: "/privacy",
+      image: SEO_IMAGES.privacy,
+    }),
   component: PrivacyPage,
 });
 

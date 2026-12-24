@@ -16,31 +16,23 @@ import { TIME_RATES, setSimRate, simNow, useSimRate } from "@/lib/client/sim-clo
 import { getISSPosition } from "@/lib/rpc/stellun-data.functions";
 import { SceneSkeleton, SceneBootOverlay } from "@/components/site/page-skeleton";
 import { orbitClass, type OrbitClass } from "@/lib/domain/orbit-class";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 // three.js is browser-only; the globe mounts after hydration.
 const TrackerGlobe = lazy(() => import("@/components/tracker/tracker-globe"));
 
 export const Route = createFileRoute("/tracker/")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Orbit Tracker - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/tracker" },
-      {
-        name: "description",
-        content:
-          "Real-time 3D tracking of the ISS and satellite constellations, propagated from live CelesTrak orbital elements on an interactive Earth globe.",
-      },
-      { property: "og:title", content: "Orbit Tracker - STELLUN" },
-      {
-        property: "og:description",
-        content:
-          "Real-time 3D tracking of the ISS and satellite constellations, propagated from live CelesTrak orbital elements.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Orbit Tracker - STELLUN",
+      description:
+        "Real-time 3D tracking of the ISS and satellite constellations, propagated from live CelesTrak orbital elements on an interactive Earth globe.",
+      openGraphDescription:
+        "Real-time 3D tracking of the ISS and satellite constellations, propagated from live CelesTrak orbital elements.",
+      canonicalPath: "/tracker",
+      image: SEO_IMAGES.tracker,
+    }),
   // The comparison lives in the URL so a comparison can be shared or
   // bookmarked and reopened exactly as it was left.
   validateSearch: (search: Record<string, unknown>): { compare?: string | undefined } => {

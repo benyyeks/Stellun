@@ -1,28 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FeedbackForm } from "@/components/site/feedback-form";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "About STELLUN — learn astronomy, aviation, aerospace and STEM" },
-      { property: "og:url", content: "https://stellun.space/about" },
-      {
-        name: "description",
-        content:
-          "STELLUN is a learning platform and hub for astronomy, aviation, aerospace and STEM enthusiasts. It explains where its live space data comes from and how each figure is computed.",
-      },
-      { property: "og:title", content: "About STELLUN — learn astronomy, aviation, aerospace and STEM" },
-      { property: "og:image", content: "https://stellun.space/og-about.png" },
-      { name: "twitter:image", content: "https://stellun.space/og-about.png" },
-      {
-        property: "og:description",
-        content:
-          "Every STELLUN figure is fetched live or computed from a documented formula. See the full source list and methodology.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "About STELLUN — learn astronomy, aviation, aerospace and STEM",
+      description:
+        "STELLUN is a learning platform and hub for astronomy, aviation, aerospace and STEM enthusiasts. It explains where its live space data comes from and how each figure is computed.",
+      openGraphDescription:
+        "Every STELLUN figure is fetched live or computed from a documented formula. See the full source list and methodology.",
+      canonicalPath: "/about",
+      image: SEO_IMAGES.about,
+    }),
   component: AboutPage,
 });
 

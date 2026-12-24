@@ -19,6 +19,7 @@ import { horizonsProbeQuery } from "@/lib/domain/horizons-queries";
 import { useNow } from "@/hooks/use-now";
 import { FreshnessBadge } from "@/components/site/freshness-badge";
 import { OBJECT_ESSAYS } from "@/lib/data/object-essays";
+import { createSeoHead, deepSpaceImage } from "@/lib/seo";
 
 // ---------------------------------------------------------------------------
 // Object resolution: the route param is "sun", a planet key, or a probe key.
@@ -53,27 +54,16 @@ export const Route = createFileRoute("/deepspace/$objectId")({
   head: ({ params }) => {
     const r = resolveObject(params.objectId);
     const name = r ? displayName(r) : "Object";
-    return {
-      meta: [
-        { title: `${name} - Deep Space - STELLUN` },
-        { property: "og:url", content: `https://stellun.space/deepspace/${encodeURIComponent(params.objectId)}` },
-        {
-          name: "description",
-          content: r
-            ? `${name}: live position, orbital elements, and telemetry in the STELLUN deep space model.`
-            : "Object profile in the STELLUN deep space model.",
-        },
-        { property: "og:type", content: "website" },
-        { property: "og:title", content: `${name} - Deep Space - STELLUN` },
-        {
-          property: "og:description",
-          content: r
-            ? `${name}: live position, orbital elements, and telemetry in the STELLUN deep space model.`
-            : "Object profile in the STELLUN deep space model.",
-        },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
-    };
+    const description = r
+      ? `${name}: live position, orbital elements, and telemetry in the STELLUN deep space model.`
+      : "Object profile in the STELLUN deep space model.";
+    return createSeoHead({
+      title: `${name} - Deep Space - STELLUN`,
+      description,
+      canonicalPath: `/deepspace/${encodeURIComponent(params.objectId)}`,
+      image: deepSpaceImage(r?.kind === "planet" ? r.key : params.objectId),
+      noindex: !r,
+    });
   },
   component: DeepSpaceObjectPage,
 });

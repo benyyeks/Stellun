@@ -2,8 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getAPOD } from "@/lib/rpc/stellun-data.functions";
 import { EmptyState } from "@/components/site/data-state";
-
-const apodPreviewImage = "https://stellun.space/api/og/apod";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 const apodQueryOptions = queryOptions({
   queryKey: ["stellun", "apod"],
@@ -33,24 +32,12 @@ export const Route = createFileRoute("/apod")({
       ? `${apod.title} · STELLUN`
       : "Astronomy Picture of the Day · STELLUN";
     const desc = (apod?.explanation || "NASA’s Astronomy Picture of the Day on STELLUN.").slice(0, 200);
-    return {
-      meta: [
-        { title },
-        { name: "description", content: desc },
-        { property: "og:title", content: title },
-        { property: "og:description", content: desc },
-        { property: "og:type", content: "website" },
-        {
-          property: "og:url",
-          content: "https://stellun.space/apod",
-        },
-        { property: "og:image", content: apodPreviewImage },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:image", content: apodPreviewImage },
-      ],
-    };
+    return createSeoHead({
+      title,
+      description: desc,
+      canonicalPath: "/apod",
+      image: SEO_IMAGES.apod,
+    });
   },
   component: ApodPage,
 });
@@ -77,13 +64,13 @@ function ApodPage() {
     };
     setMeta("og:title", `${title} · STELLUN`);
     setMeta("og:description", explanation.slice(0, 200) || "NASA APOD on STELLUN");
-    setMeta("og:image", apodPreviewImage);
-    setMeta("og:image:width", "1200");
-    setMeta("og:image:height", "630");
+    setMeta("og:image", "https://stellun.space/api/og/apod");
+    setMeta("og:image:alt", SEO_IMAGES.apod.alt);
     setMeta("og:url", "https://stellun.space/apod");
     setMeta("og:type", "website");
     setMeta("twitter:card", "summary_large_image", true);
-    setMeta("twitter:image", apodPreviewImage, true);
+    setMeta("twitter:image", "https://stellun.space/api/og/apod", true);
+    setMeta("twitter:image:alt", SEO_IMAGES.apod.alt, true);
     document.title = `${title} · STELLUN`;
   }
 

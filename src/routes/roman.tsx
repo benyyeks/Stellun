@@ -6,28 +6,20 @@ import { FovCompare } from "@/components/roman/fov-compare";
 import { WfiSimulator } from "@/components/roman/wfi-simulator";
 import { ArchiveCoverage } from "@/components/roman/archive-coverage";
 import { HardwareTabs } from "@/components/roman/hardware-tabs";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/roman")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Nancy Grace Roman Space Telescope - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/roman" },
-      {
-        name: "description",
-        content:
-          "Launch window countdown, mission updates, survey field of view comparison against Hubble and Webb, and hardware specifications for NASA's Nancy Grace Roman Space Telescope.",
-      },
-      { property: "og:title", content: "Nancy Grace Roman Space Telescope - STELLUN" },
-      {
-        property: "og:description",
-        content:
-          "NASA's flagship observatory for dark energy, exoplanet microlensing, and wide-field infrared astronomy, with live mission updates and hardware specifications.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Nancy Grace Roman Space Telescope - STELLUN",
+      description:
+        "Launch window countdown, mission updates, survey field of view comparison against Hubble and Webb, and hardware specifications for NASA's Nancy Grace Roman Space Telescope.",
+      openGraphDescription:
+        "NASA's flagship observatory for dark energy, exoplanet microlensing, and wide-field infrared astronomy, with live mission updates and hardware specifications.",
+      canonicalPath: "/roman",
+      image: SEO_IMAGES.roman,
+    }),
   component: RomanPage,
 });
 

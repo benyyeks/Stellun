@@ -5,28 +5,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getEarthWeather } from "@/lib/rpc/stellun-data.functions";
 import { useObserverLocation } from "@/lib/client/location";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/conditions")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Observing conditions - STELLUN" },
-      { property: "og:title", content: "Observing conditions - STELLUN" },
-      {
-        property: "og:description",
-        content:
-          "Local temperature, cloud cover, and precipitation through the day for stargazing plans. Educational use — not an official forecast service.",
-      },
-      { property: "og:url", content: "https://stellun.space/conditions" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      {
-        name: "description",
-        content:
-          "Local temperature, cloud cover, and precipitation through the day for stargazing plans. Educational use — not an official forecast service.",
-      },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Observing conditions - STELLUN",
+      description:
+        "Local temperature, cloud cover, and precipitation through the day for stargazing plans. Educational use — not an official forecast service.",
+      canonicalPath: "/conditions",
+      image: SEO_IMAGES.observingConditions,
+    }),
   component: ConditionsPage,
 });
 

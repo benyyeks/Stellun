@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,25 +28,16 @@ const SolarSystemScene = lazy(() => import("@/components/deepspace/solar-system"
 
 export const Route = createFileRoute("/deepspace/")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Deep Space - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/deepspace" },
-      {
-        name: "description",
-        content:
-          "A to-scale 3D model of the solar system with true planetary positions from JPL elements and live deep-space probe distances from JPL Horizons.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: "Deep Space - STELLUN" },
-      {
-        property: "og:description",
-        content:
-          "A to-scale 3D model of the solar system with true planetary positions and live probe distances from JPL Horizons.",
-      },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Deep Space - STELLUN",
+      description:
+        "A to-scale 3D model of the solar system with true planetary positions from JPL elements and live deep-space probe distances from JPL Horizons.",
+      openGraphDescription:
+        "A to-scale 3D model of the solar system with true planetary positions and live probe distances from JPL Horizons.",
+      canonicalPath: "/deepspace",
+      image: SEO_IMAGES.deepSpace,
+    }),
   component: DeepSpacePage,
 });
 

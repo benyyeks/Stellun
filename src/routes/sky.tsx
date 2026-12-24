@@ -15,27 +15,20 @@ import {
 } from "@/lib/domain/astronomy";
 import { fmtAU, fmtNum, utcClock, lightTimeFromAU } from "@/lib/client/format";
 import { useObserverLocation } from "@/lib/client/location";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/sky")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Sky Tonight - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/sky" },
-      {
-        name: "description",
-        content:
-          "Live moon phase, visible planets, and current altitudes for your location, computed from verified JPL elements.",
-      },
-      { property: "og:title", content: "Sky Tonight - STELLUN" },
-      {
-        property: "og:description",
-        content: "Live moon phase and visible-planet altitudes for your location.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Sky Tonight - STELLUN",
+      description:
+        "Live moon phase, visible planets, and current altitudes for your location, computed from verified JPL elements.",
+      openGraphDescription:
+        "Live moon phase and visible-planet altitudes for your location.",
+      canonicalPath: "/sky",
+      image: SEO_IMAGES.sky,
+    }),
   component: SkyPage,
 });
 

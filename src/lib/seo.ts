@@ -1,10 +1,11 @@
 const SITE_URL = "https://stellun.space";
+const SNAPSHOT_BASE = "/api/og/snapshot";
 
 type SocialImage = {
   src: string;
   alt: string;
-  width?: number;
-  height?: number;
+  width: number;
+  height: number;
 };
 
 type SeoPage = {
@@ -13,155 +14,63 @@ type SeoPage = {
   canonicalPath: string;
   image: SocialImage;
   openGraphDescription?: string;
+  twitterDescription?: string;
   noindex?: boolean;
 };
 
+function snapshotImage(slug: string, alt: string): SocialImage {
+  return {
+    src: `${SNAPSHOT_BASE}/${slug}`,
+    alt: `Live STELLUN page snapshot: ${alt}`,
+    width: 1200,
+    height: 630,
+  };
+}
+
 export const SEO_IMAGES = {
-  home: {
-    src: "/og-home.png",
-    alt: "STELLUN's astronomy, aviation, aerospace and STEM dashboard",
-    width: 1200,
-    height: 630,
-  },
-  about: {
-    src: "/og-about.png",
-    alt: "About STELLUN and its public science data sources",
-    width: 1200,
-    height: 630,
-  },
-  apod: {
-    src: "/api/og/apod",
-    alt: "NASA Astronomy Picture of the Day",
-  },
-  launches: {
-    src: "/nasa-saturn-v.jpg",
-    alt: "Saturn V rocket ready for launch",
-    width: 640,
-    height: 360,
-  },
-  sky: {
-    src: "/nasa-moon.jpg",
-    alt: "The Moon",
-    width: 640,
-    height: 639,
-  },
-  tracker: {
-    src: "/nasa-iss.jpg",
-    alt: "International Space Station in orbit around Earth",
-    width: 640,
-    height: 360,
-  },
-  satellite: {
-    src: "/nasa-earth.jpg",
-    alt: "Earth viewed from orbit",
-    width: 640,
-    height: 320,
-  },
-  spaceWeather: {
-    src: "/nasa-sun.jpg",
-    alt: "The Sun",
-    width: 640,
-    height: 360,
-  },
-  observingConditions: {
-    src: "/nasa-star-map.jpg",
-    alt: "A map of the night sky for observing",
-    width: 640,
-    height: 320,
-  },
-  asteroids: {
-    src: "/nasa-crater.jpg",
-    alt: "A cratered planetary surface",
-    width: 640,
-    height: 360,
-  },
-  deepSpace: {
-    src: "/nasa-solar-sail.jpg",
-    alt: "Solar sail spacecraft concept",
-    width: 640,
-    height: 360,
-  },
-  mars: {
-    src: "/nasa-rover.jpg",
-    alt: "Mars rover on the surface of Mars",
-    width: 640,
-    height: 360,
-  },
-  roman: {
-    src: "/nasa-hubble.jpg",
-    alt: "Hubble Space Telescope in orbit",
-    width: 640,
-    height: 360,
-  },
-  flow: {
-    src: "/nasa-x57.jpg",
-    alt: "NASA X-57 experimental aircraft",
-    width: 640,
-    height: 360,
-  },
-  intelligence: {
-    src: "/nasa-webb.jpg",
-    alt: "James Webb Space Telescope",
-    width: 640,
-    height: 360,
-  },
-  readingList: {
-    src: "/nasa-spacesuit.jpg",
-    alt: "NASA spacesuit illustrating aerospace study",
-    width: 640,
-    height: 360,
-  },
-  privacy: {
-    src: "/og-privacy.png",
-    alt: "STELLUN privacy information",
-    width: 1200,
-    height: 630,
-  },
-  terms: {
-    src: "/og-terms.png",
-    alt: "STELLUN terms of service",
-    width: 1200,
-    height: 630,
-  },
+  home: snapshotImage("home", "astronomy, aviation, aerospace and STEM dashboard"),
+  about: snapshotImage("about", "about STELLUN"),
+  apod: snapshotImage("apod", "NASA Astronomy Picture of the Day"),
+  launches: snapshotImage("launches", "launch tracking"),
+  sky: snapshotImage("sky", "sky tonight"),
+  tracker: snapshotImage("tracker", "orbit tracker"),
+  satellite: snapshotImage("satellite", "satellite catalog object details"),
+  spaceWeather: snapshotImage("weather", "space weather"),
+  observingConditions: snapshotImage("conditions", "observing conditions"),
+  asteroids: snapshotImage("neo", "near-Earth object watch"),
+  deepSpace: snapshotImage("deepspace", "deep space tracker"),
+  mars: snapshotImage("mars", "Mars exploration"),
+  roman: snapshotImage("roman", "Roman Space Telescope mission"),
+  flow: snapshotImage("flow", "aerospace flow visualization"),
+  intelligence: snapshotImage("intelligence", "mission intelligence"),
+  readingList: snapshotImage("reading-list", "aerospace reading list"),
+  privacy: snapshotImage("privacy", "STELLUN privacy information"),
+  terms: snapshotImage("terms", "STELLUN terms of service"),
 } satisfies Record<string, SocialImage>;
 
-const PLANET_IMAGES: Partial<Record<string, SocialImage>> = {
-  earth: SEO_IMAGES.satellite,
-  jupiter: {
-    src: "/nasa-jupiter.jpg",
-    alt: "Jupiter",
-    width: 640,
-    height: 320,
-  },
-  mars: {
-    src: "/nasa-mars.jpg",
-    alt: "Mars",
-    width: 640,
-    height: 320,
-  },
-  neptune: {
-    src: "/nasa-neptune.jpg",
-    alt: "Neptune",
-    width: 640,
-    height: 320,
-  },
-  saturn: {
-    src: "/nasa-saturn.jpg",
-    alt: "Saturn",
-    width: 640,
-    height: 320,
-  },
-  venus: {
-    src: "/nasa-venus.jpg",
-    alt: "Venus",
-    width: 640,
-    height: 320,
-  },
-};
+const DEEP_SPACE_OBJECTS = new Set([
+  "sun",
+  "mercury",
+  "venus",
+  "earth",
+  "mars",
+  "jupiter",
+  "saturn",
+  "uranus",
+  "neptune",
+  "voyager1",
+  "voyager2",
+  "newhorizons",
+  "parkersolarprobe",
+  "jwst",
+  "roman",
+  "juno",
+]);
 
 export function deepSpaceImage(objectId: string): SocialImage {
-  if (objectId === "sun") return SEO_IMAGES.spaceWeather;
-  return PLANET_IMAGES[objectId] ?? SEO_IMAGES.deepSpace;
+  return DEEP_SPACE_OBJECTS.has(objectId)
+    ? snapshotImage(`deepspace-${objectId}`, `deep space details for ${objectId}`)
+    : SEO_IMAGES.deepSpace;
 }
 
 export function createSeoHead({
@@ -170,6 +79,7 @@ export function createSeoHead({
   canonicalPath,
   image,
   openGraphDescription = description,
+  twitterDescription = description,
   noindex = false,
 }: SeoPage) {
   const canonicalUrl = new URL(canonicalPath, SITE_URL).href;
@@ -192,17 +102,13 @@ export function createSeoHead({
             { property: "og:locale", content: "en_US" },
             { property: "og:url", content: canonicalUrl },
             { property: "og:image", content: imageUrl },
-            ...(image.width && image.height
-              ? [
-                  { property: "og:image:width", content: String(image.width) },
-                  { property: "og:image:height", content: String(image.height) },
-                ]
-              : []),
+            { property: "og:image:width", content: String(image.width) },
+            { property: "og:image:height", content: String(image.height) },
             { property: "og:image:alt", content: image.alt },
             { property: "og:site_name", content: "STELLUN" },
             { name: "twitter:card", content: "summary_large_image" },
             { name: "twitter:title", content: title },
-            { name: "twitter:description", content: description },
+            { name: "twitter:description", content: twitterDescription },
             { name: "twitter:image", content: imageUrl },
             { name: "twitter:image:alt", content: image.alt },
           ]),

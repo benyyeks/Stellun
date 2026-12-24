@@ -58,6 +58,7 @@ import { Route as ApiPublicRefreshNewsRouteImport } from './routes/api/public/re
 import { Route as AuthenticatedAcademyBooksBookIdRouteImport } from './routes/_authenticated/academy.books.$bookId'
 import { Route as AuthenticatedAcademyFlashcardsWorkspaceIdRouteImport } from './routes/_authenticated/academy.flashcards.$workspaceId'
 import { Route as AuthenticatedAcademyWorkspaceWorkspaceIdRouteImport } from './routes/_authenticated/academy.workspace.$workspaceId'
+import { Route as ApiOgSnapshotSlugRouteImport } from './routes/api/og/snapshot.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -314,6 +315,11 @@ const AuthenticatedAcademyWorkspaceWorkspaceIdRoute =
     path: '/workspace/$workspaceId',
     getParentRoute: () => AuthenticatedAcademyRoute,
   } as any)
+const ApiOgSnapshotSlugRoute = ApiOgSnapshotSlugRouteImport.update({
+  id: '/api/og/snapshot/$slug',
+  path: '/api/og/snapshot/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -364,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/academy/books/$bookId': typeof AuthenticatedAcademyBooksBookIdRoute
   '/academy/flashcards/$workspaceId': typeof AuthenticatedAcademyFlashcardsWorkspaceIdRoute
   '/academy/workspace/$workspaceId': typeof AuthenticatedAcademyWorkspaceWorkspaceIdRoute
+  '/api/og/snapshot/$slug': typeof ApiOgSnapshotSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/academy/books/$bookId': typeof AuthenticatedAcademyBooksBookIdRoute
   '/academy/flashcards/$workspaceId': typeof AuthenticatedAcademyFlashcardsWorkspaceIdRoute
   '/academy/workspace/$workspaceId': typeof AuthenticatedAcademyWorkspaceWorkspaceIdRoute
+  '/api/og/snapshot/$slug': typeof ApiOgSnapshotSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/_authenticated/academy/books/$bookId': typeof AuthenticatedAcademyBooksBookIdRoute
   '/_authenticated/academy/flashcards/$workspaceId': typeof AuthenticatedAcademyFlashcardsWorkspaceIdRoute
   '/_authenticated/academy/workspace/$workspaceId': typeof AuthenticatedAcademyWorkspaceWorkspaceIdRoute
+  '/api/og/snapshot/$slug': typeof ApiOgSnapshotSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -515,6 +524,7 @@ export interface FileRouteTypes {
     | '/academy/books/$bookId'
     | '/academy/flashcards/$workspaceId'
     | '/academy/workspace/$workspaceId'
+    | '/api/og/snapshot/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -562,6 +572,7 @@ export interface FileRouteTypes {
     | '/academy/books/$bookId'
     | '/academy/flashcards/$workspaceId'
     | '/academy/workspace/$workspaceId'
+    | '/api/og/snapshot/$slug'
   id:
     | '__root__'
     | '/'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/_authenticated/academy/books/$bookId'
     | '/_authenticated/academy/flashcards/$workspaceId'
     | '/_authenticated/academy/workspace/$workspaceId'
+    | '/api/og/snapshot/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -643,6 +655,7 @@ export interface RootRouteChildren {
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
   ApiPublicRefreshRoute: typeof ApiPublicRefreshRoute
   ApiPublicRefreshNewsRoute: typeof ApiPublicRefreshNewsRoute
+  ApiOgSnapshotSlugRoute: typeof ApiOgSnapshotSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -990,6 +1003,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAcademyWorkspaceWorkspaceIdRouteImport
       parentRoute: typeof AuthenticatedAcademyRoute
     }
+    '/api/og/snapshot/$slug': {
+      id: '/api/og/snapshot/$slug'
+      path: '/api/og/snapshot/$slug'
+      fullPath: '/api/og/snapshot/$slug'
+      preLoaderRoute: typeof ApiOgSnapshotSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1104,6 +1124,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicIngestRoute: ApiPublicIngestRoute,
   ApiPublicRefreshRoute: ApiPublicRefreshRoute,
   ApiPublicRefreshNewsRoute: ApiPublicRefreshNewsRoute,
+  ApiOgSnapshotSlugRoute: ApiOgSnapshotSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

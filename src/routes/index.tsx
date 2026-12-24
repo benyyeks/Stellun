@@ -22,6 +22,7 @@ import {
 import { EmptyState } from "@/components/site/data-state";
 import { SkeletonImage } from "@/components/site/skeleton-image";
 import { LandingSkeleton } from "@/components/site/page-skeleton";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 const newsQueryOptions = queryOptions({
   queryKey: ["stellun", "news", "latest"],
@@ -58,35 +59,16 @@ export const Route = createFileRoute("/")({
     ]);
     return {};
   },
-  head: () => ({
-    meta: [
-      { title: "STELLUN · Learn astronomy, aviation, aerospace and STEM" },
-      {
-        name: "description",
-        content:
-          "An open-access platform for students, researchers and enthusiasts in aerospace, aviation, astronomy and STEM. Track the ISS and satellites, follow space weather and launches, and learn with the Academy.",
-      },
-      { property: "og:title", content: "STELLUN · Learn astronomy, aviation, aerospace and STEM" },
-      { property: "og:url", content: "https://stellun.space/" },
-      { property: "og:image", content: "https://stellun.space/og-image.png" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://stellun.space/og-image.png" },
-      {
-        property: "og:description",
-        content:
-          "Live orbital context, sky tonight, space weather, launches, and mission intelligence — educational tools from public science feeds.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:title", content: "STELLUN · Learn astronomy, aviation, aerospace and STEM" },
-      {
-        name: "twitter:description",
-        content:
-          "Live orbital context, sky tonight, space weather, launches, and mission intelligence — educational tools from public science feeds.",
-      },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "STELLUN · Learn astronomy, aviation, aerospace and STEM",
+      description:
+        "An open-access platform for students, researchers and enthusiasts in aerospace, aviation, astronomy and STEM. Track the ISS and satellites, follow space weather and launches, and learn with the Academy.",
+      openGraphDescription:
+        "Live orbital context, sky tonight, space weather, launches, and mission intelligence — educational tools from public science feeds.",
+      canonicalPath: "/",
+      image: SEO_IMAGES.home,
+    }),
   staleTime: 60_000,
   pendingMs: 0,
   pendingComponent: LandingSkeleton,

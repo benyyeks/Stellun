@@ -15,28 +15,20 @@ import {
   type MissionStatus,
 } from "@/lib/domain/missions";
 import { ExportButtons } from "@/components/site/export-buttons";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/intelligence")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Mission Intelligence - Space Mission Directory - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/intelligence" },
-      {
-        name: "description",
-        content:
-          "An inline directory of active, in transit, planned, and completed space missions, each with launch date, vehicle, destination, objectives, and verified results.",
-      },
-      { property: "og:title", content: "Mission Intelligence - Space Mission Directory - STELLUN" },
-      {
-        property: "og:description",
-        content:
-          "Active, in transit, planned, and completed space missions listed with launch dates, vehicles, destinations, and verified results.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Mission Intelligence - Space Mission Directory - STELLUN",
+      description:
+        "An inline directory of active, in transit, planned, and completed space missions, each with launch date, vehicle, destination, objectives, and verified results.",
+      openGraphDescription:
+        "Active, in transit, planned, and completed space missions listed with launch dates, vehicles, destinations, and verified results.",
+      canonicalPath: "/intelligence",
+      image: SEO_IMAGES.intelligence,
+    }),
   component: IntelligencePage,
 });
 

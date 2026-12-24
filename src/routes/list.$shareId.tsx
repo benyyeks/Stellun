@@ -7,6 +7,7 @@ import { SkeletonImage } from "@/components/site/skeleton-image";
 import { PageHeroSkeleton } from "@/components/site/page-skeleton";
 import { BOOK_TOPICS, bookById, bookCoverUrl, type Book } from "@/lib/academy/books";
 import { getSharedList, type SharedListView } from "@/lib/rpc/shared-list.functions";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/list/$shareId")({
   loader: async ({ params }): Promise<SharedListView> => {
@@ -25,21 +26,13 @@ export const Route = createFileRoute("/list/$shareId")({
           loaderData.books.length === 1 ? "textbook" : "textbooks"
         } from the STELLUN shelf.`
       : "This reading list is not available. The owner may have turned sharing off.";
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        {
-          property: "og:url",
-          content: `https://stellun.space/list/${encodeURIComponent(params.shareId)}`,
-        },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" },
-        ...(loaderData?.found ? [] : [{ name: "robots", content: "noindex" }]),
-      ],
-    };
+    return createSeoHead({
+      title,
+      description,
+      canonicalPath: `/list/${encodeURIComponent(params.shareId)}`,
+      image: SEO_IMAGES.readingList,
+      noindex: !loaderData?.found,
+    });
   },
   pendingComponent: () => (
     <main className="page-main">

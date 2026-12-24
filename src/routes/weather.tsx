@@ -6,27 +6,20 @@ import { FreshnessBadge } from "@/components/site/freshness-badge";
 import { FeedError, EmptyState } from "@/components/site/data-state";
 import { ExportButtons } from "@/components/site/export-buttons";
 import { PageHeroSkeleton, StatGridSkeleton, PanelSkeleton } from "@/components/site/page-skeleton";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/weather")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Space Weather - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/weather" },
-      {
-        name: "description",
-        content:
-          "Live solar wind speed and density, the planetary Kp index, GOES X-ray flux class, and the last 7 days of space weather alerts from NOAA SWPC and NASA DONKI.",
-      },
-      { property: "og:title", content: "Space Weather - STELLUN" },
-      {
-        property: "og:description",
-        content: "Live solar wind, Kp index, X-ray flux, and space weather alerts from NOAA and NASA.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Space Weather - STELLUN",
+      description:
+        "Live solar wind speed and density, the planetary Kp index, GOES X-ray flux class, and the last 7 days of space weather alerts from NOAA SWPC and NASA DONKI.",
+      openGraphDescription:
+        "Live solar wind, Kp index, X-ray flux, and space weather alerts from NOAA and NASA.",
+      canonicalPath: "/weather",
+      image: SEO_IMAGES.spaceWeather,
+    }),
   loader: async ({ context }) => {
     // Best effort: if an upstream source is down during SSR, the client retries.
     await Promise.allSettled([

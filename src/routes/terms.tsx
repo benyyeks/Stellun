@@ -2,26 +2,19 @@
 // Plain-language terms for a public space-data dashboard. Not a substitute for
 // advice from a lawyer licensed in your jurisdiction.
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms of Service - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/terms" },
-      {
-        name: "description",
-        content:
-          "Terms of use for STELLUN: educational data tools, accounts, AI limits, user content, and liability.",
-      },
-      { property: "og:title", content: "Terms of Service - STELLUN" },
-      {
-        property: "og:description",
-        content: "Rules for using STELLUN’s space data tools, accounts, and AI assistant.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Terms of Service - STELLUN",
+      description:
+        "Terms of use for STELLUN: educational data tools, accounts, AI limits, user content, and liability.",
+      openGraphDescription:
+        "Rules for using STELLUN’s space data tools, accounts, and AI assistant.",
+      canonicalPath: "/terms",
+      image: SEO_IMAGES.terms,
+    }),
   component: TermsPage,
 });
 

@@ -7,27 +7,20 @@ import { FreshnessBadge } from "@/components/site/freshness-badge";
 import { FeedError, EmptyState } from "@/components/site/data-state";
 import { ExportButtons } from "@/components/site/export-buttons";
 import { PageHeroSkeleton, StatGridSkeleton, TableSkeleton } from "@/components/site/page-skeleton";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 export const Route = createFileRoute("/neo")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Asteroid Watch - STELLUN" },
-      { property: "og:url", content: "https://stellun.space/neo" },
-      {
-        name: "description",
-        content:
-          "Near-Earth objects making close approaches this week: size, velocity, and miss distance in lunar distances, from NASA's NeoWs feed.",
-      },
-      { property: "og:title", content: "Asteroid Watch - STELLUN" },
-      {
-        property: "og:description",
-        content: "This week's near-Earth asteroid approaches with verified size, speed, and miss distance from NASA NeoWs.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    createSeoHead({
+      title: "Asteroid Watch - STELLUN",
+      description:
+        "Near-Earth objects making close approaches this week: size, velocity, and miss distance in lunar distances, from NASA's NeoWs feed.",
+      openGraphDescription:
+        "This week's near-Earth asteroid approaches with verified size, speed, and miss distance from NASA NeoWs.",
+      canonicalPath: "/neo",
+      image: SEO_IMAGES.asteroids,
+    }),
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(neoQueryOptions).catch(() => null);
   },

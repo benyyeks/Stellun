@@ -15,6 +15,7 @@ import { ObjectProfile } from "@/components/tracker/object-profile";
 import { useFavorites } from "@/lib/client/favorites";
 import { useObserverLocation } from "@/lib/client/location";
 import { useNow } from "@/hooks/use-now";
+import { createSeoHead, SEO_IMAGES } from "@/lib/seo";
 
 // Shared detail template for any object in the public satellite catalog.
 // One route serves every NORAD catalog number: live telemetry, a rendered
@@ -22,23 +23,14 @@ import { useNow } from "@/hooks/use-now";
 
 export const Route = createFileRoute("/tracker/$noradId")({
   ssr: false,
-  head: ({ params }) => ({
-    meta: [
-      { title: `Catalog Object ${params.noradId} - STELLUN` },
-      { property: "og:url", content: `https://stellun.space/tracker/${params.noradId}` },
-      {
-        name: "description",
-        content: `Live position, ground track, and orbital elements for satellite catalog object ${params.noradId}, propagated from the latest published element set.`,
-      },
-      { property: "og:title", content: `Catalog Object ${params.noradId} - STELLUN` },
-      {
-        property: "og:description",
-        content: `Live position, ground track, and orbital elements for catalog object ${params.noradId}.`,
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ params }) =>
+    createSeoHead({
+      title: `Catalog Object ${params.noradId} - STELLUN`,
+      description: `Live position, ground track, and orbital elements for satellite catalog object ${params.noradId}, propagated from the latest published element set.`,
+      openGraphDescription: `Live position, ground track, and orbital elements for catalog object ${params.noradId}.`,
+      canonicalPath: `/tracker/${encodeURIComponent(params.noradId)}`,
+      image: SEO_IMAGES.satellite,
+    }),
   component: SatelliteDetailPage,
 });
 

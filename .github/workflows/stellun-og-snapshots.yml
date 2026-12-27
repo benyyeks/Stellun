@@ -2,7 +2,8 @@ name: Refresh social preview snapshots
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    # Once in the morning, once in the evening (UTC) — layout rarely needs 6h churn
+    - cron: "17 6,18 * * *"
   workflow_dispatch:
 
 permissions:
@@ -14,24 +15,34 @@ concurrency:
 
 jobs:
   capture:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # ubuntu-latest is 26.04; Playwright < 1.61 cannot install Chromium there
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       SITE_URL: https://stellun.space
-    steps:
-      - name: Install Chromium
-        run: npx --yes playwright@1.58.2 install --with-deps chromium
+      PW: playwright@1.57.0
 
-      - name: Capture current public pages
-        shell: bash
+    steps:
+      - name: Install Chromium + tools
         run: |
           set -euo pipefail
-          mkdir -p snapshots
+          npx --yes ${PW} install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick curl jq
+
+      - name: Capture public pages (skip APOD UI — real photo handled separately)
+        shell: bash
+        run: |
+          set -u
+          mkdir -p snapshots/raw snapshots/out
+          FAILED=0
+
+          # Routes that benefit from a page-style preview.
+          # APOD is intentionally omitted — we store the real Picture of the Day instead.
           routes=(
             "home|/"
             "about|/about"
-            "apod|/apod"
             "launches|/launches"
             "sky|/sky"
             "tracker|/tracker"
@@ -68,21 +79,117 @@ jobs:
           for route in "${routes[@]}"; do
             slug="${route%%|*}"
             path="${route#*|}"
-            echo "Capturing ${slug} (${SITE_URL}${path})"
-            npx --yes playwright@1.58.2 screenshot \
+            url="\( {SITE_URL} \){path}"
+            raw="snapshots/raw/${slug}.png"
+            out="snapshots/out/${slug}.jpg"
+
+            echo "::group::Capture ${slug}"
+            echo "URL: ${url}"
+
+            # Soft-fail per route so one timeout does not kill the whole job
+            if npx --yes ${PW} screenshot \
               --browser chromium \
-              --viewport-size="1200,630" \
-              --wait-for-timeout=5000 \
-              "${SITE_URL}${path}" \
-              "snapshots/${slug}.png"
+              --viewport-size=1200,630 \
+              --wait-for-timeout=8000 \
+              "${url}" \
+              "${raw}"; then
+
+              # Force dark-ish, WhatsApp-safe JPEG under \~500 KB
+              # (extent pads/crops to exact 1200x630; quality tuned for size)
+              if convert "${raw}" \
+                -resize 1200x630^ \
+                -gravity center \
+                -extent 1200x630 \
+                -strip \
+                -quality 78 \
+                "${out}" 2>/dev/null; then
+
+                size_kb=\( (du -k " \){out}" | cut -f1)
+                echo "OK ${slug} → \( {out} ( \){size_kb} KB)"
+
+                # If still huge, re-encode harder once
+                if [ "${size_kb}" -gt 520 ]; then
+                  convert "\( {out}" -quality 65 " \){out}"
+                  size_kb=\( (du -k " \){out}" | cut -f1)
+                  echo "Recompressed ${slug} → ${size_kb} KB"
+                fi
+              else
+                echo "::warning::ImageMagick failed for ${slug}; keeping PNG if present"
+                FAILED=$((FAILED + 1))
+              fi
+            else
+              echo "::warning::Screenshot failed for \( {slug} ( \){url})"
+              FAILED=$((FAILED + 1))
+            fi
+            echo "::endgroup::"
           done
 
-      - name: Replace the rolling snapshot release assets
+          echo "Route failures (soft): ${FAILED}"
+          # Still publish whatever succeeded
+          ls -la snapshots/out || true
+
+      - name: Fetch real Astronomy Picture of the Day (not a page screenshot)
+        shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p snapshots/out
+
+          # Prefer Stellun's own APOD API/proxy if it exposes the image URL in HTML;
+          # fall back to NASA APOD API (DEMO_KEY is fine for low volume).
+          # Goal: apod.jpg = the actual picture of the day, not the UI chrome.
+
+          APOD_JSON="$(curl -fsSL --max-time 20 "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY" || true)"
+          if [ -z "${APOD_JSON}" ]; then
+            echo "::warning::NASA APOD API unavailable; skipping apod.jpg"
+            exit 0
+          fi
+
+          MEDIA_TYPE="\( (echo " \){APOD_JSON}" | jq -r '.media_type // empty')"
+          IMG_URL="\( (echo " \){APOD_JSON}" | jq -r '.hdurl // .url // empty')"
+
+          if [ "\( {MEDIA_TYPE}" != "image" ] || [ -z " \){IMG_URL}" ]; then
+            echo "::warning::Today's APOD is not a still image (media_type=${MEDIA_TYPE}); skipping apod.jpg"
+            exit 0
+          fi
+
+          echo "APOD image: ${IMG_URL}"
+          curl -fsSL --max-time 60 -o snapshots/raw/apod-src.bin "${IMG_URL}"
+
+          convert snapshots/raw/apod-src.bin \
+            -resize 1200x630^ \
+            -gravity center \
+            -extent 1200x630 \
+            -strip \
+            -quality 78 \
+            snapshots/out/apod.jpg
+
+          size_kb=$(du -k snapshots/out/apod.jpg | cut -f1)
+          echo "Wrote snapshots/out/apod.jpg (${size_kb} KB)"
+
+          if [ "${size_kb}" -gt 520 ]; then
+            convert snapshots/out/apod.jpg -quality 65 snapshots/out/apod.jpg
+            echo "Recompressed apod.jpg → $(du -k snapshots/out/apod.jpg | cut -f1) KB"
+          fi
+
+      - name: Publish rolling snapshot release
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          count="$(find snapshots/out -type f -name '*.jpg' | wc -l | tr -d ' ')"
+          if [ "${count}" -eq 0 ]; then
+            echo "::error::No JPEG snapshots produced"
+            exit 1
+          fi
+
           if ! gh release view og-snapshots >/dev/null 2>&1; then
             gh release create og-snapshots \
               --title "Rolling social preview snapshots" \
-              --notes "Automatically refreshed screenshots used by STELLUN social previews." \
+              --notes "Auto-refreshed 1200×630 JPEGs for STELLUN social previews. APOD asset is the real Picture of the Day (not a UI screenshot)." \
               --prerelease
           fi
-          gh release upload og-snapshots snapshots/*.png --clobber
+
+          # Upload only final JPEGs; clobber previous assets with the same names
+          gh release upload og-snapshots snapshots/out/*.jpg --clobber
+
+          echo "Uploaded ${count} assets to release og-snapshots"

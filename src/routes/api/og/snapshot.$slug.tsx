@@ -46,9 +46,9 @@ export const Route = createFileRoute("/api/og/snapshot/$slug")({
         }
 
         const snapshotUrl = new URL(
-          `https://github.com/benyyeks/Stellun/releases/download/og-snapshots/${params.slug}.png`,
+          `https://github.com/benyyeks/Stellun/releases/download/og-snapshots/${params.slug}.jpg`,
         );
-        const upstream = await fetch(snapshotUrl);
+        const upstream = await fetch(snapshotUrl, { redirect: "follow" });
         if (!upstream.ok || !upstream.body) {
           return new Response("Snapshot is not available yet", {
             status: 503,
@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/og/snapshot/$slug")({
 
         return new Response(upstream.body, {
           headers: {
-            "content-type": "image/png",
+            "content-type": "image/jpeg",
             "cache-control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600",
             "x-content-type-options": "nosniff",
           },

@@ -2,7 +2,6 @@ name: Refresh social preview snapshots
 
 on:
   schedule:
-    # Once in the morning, once in the evening (UTC) — layout rarely needs 6h churn
     - cron: "17 6,18 * * *"
   workflow_dispatch:
 
@@ -15,31 +14,36 @@ concurrency:
 
 jobs:
   capture:
-    # ubuntu-latest is 26.04; Playwright < 1.61 cannot install Chromium there
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
       SITE_URL: https://stellun.space
-      PW: playwright@1.57.0
+      PLAYWRIGHT_VERSION: "1.57.0"
 
     steps:
-      - name: Install Chromium + tools
+      - name: Install Playwright Chromium
         run: |
           set -euo pipefail
-          npx --yes ${PW} install --with-deps chromium
+          npx --yes "playwright@${PLAYWRIGHT_VERSION}" install --with-deps chromium
+
+      - name: Install ImageMagick, curl, jq
+        run: |
+          set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq imagemagick curl jq
+          # Ubuntu often ships `convert` (IM6). Prefer whatever exists.
+          command -v magick || command -v convert
+          convert -version | head -n 1 || magick -version | head -n 1
 
-      - name: Capture public pages (skip APOD UI — real photo handled separately)
+      - name: Capture pages + compress to JPEG
         shell: bash
         run: |
           set -u
           mkdir -p snapshots/raw snapshots/out
           FAILED=0
 
-          # Routes that benefit from a page-style preview.
-          # APOD is intentionally omitted — we store the real Picture of the Day instead.
+          # APOD UI intentionally omitted — real photo is fetched in the next step
           routes=(
             "home|/"
             "about|/about"
@@ -76,6 +80,30 @@ jobs:
             "deepspace-juno|/deepspace/juno"
           )
 
+          # Helper: PNG → 1200x630 JPEG under \~520KB
+          to_jpg() {
+            local src="$1"
+            local dst="$2"
+            local bin="convert"
+            command -v magick >/dev/null 2>&1 && bin="magick"
+
+            if [ "$bin" = "magick" ]; then
+              magick "$src" -resize 1200x630^ -gravity center -extent 1200x630 -strip -quality 78 "$dst"
+            else
+              convert "$src" -resize 1200x630^ -gravity center -extent 1200x630 -strip -quality 78 "$dst"
+            fi
+
+            local kb
+            kb=$(du -k "$dst" | cut -f1)
+            if [ "$kb" -gt 520 ]; then
+              if [ "$bin" = "magick" ]; then
+                magick "$dst" -quality 65 "$dst"
+              else
+                convert "$dst" -quality 65 "$dst"
+              fi
+            fi
+          }
+
           for route in "${routes[@]}"; do
             slug="${route%%|*}"
             path="${route#*|}"
@@ -83,113 +111,94 @@ jobs:
             raw="snapshots/raw/${slug}.png"
             out="snapshots/out/${slug}.jpg"
 
-            echo "::group::Capture ${slug}"
-            echo "URL: ${url}"
+            echo "::group::${slug}"
+            echo "URL ${url}"
 
-            # Soft-fail per route so one timeout does not kill the whole job
-            if npx --yes ${PW} screenshot \
-              --browser chromium \
+            # Soft-fail: do not abort the job if one page fails
+            if npx --yes "playwright@${PLAYWRIGHT_VERSION}" screenshot \
+              --browser=chromium \
               --viewport-size=1200,630 \
               --wait-for-timeout=8000 \
-              "${url}" \
-              "${raw}"; then
-
-              # Force dark-ish, WhatsApp-safe JPEG under \~500 KB
-              # (extent pads/crops to exact 1200x630; quality tuned for size)
-              if convert "${raw}" \
-                -resize 1200x630^ \
-                -gravity center \
-                -extent 1200x630 \
-                -strip \
-                -quality 78 \
-                "${out}" 2>/dev/null; then
-
-                size_kb=\( (du -k " \){out}" | cut -f1)
-                echo "OK ${slug} → \( {out} ( \){size_kb} KB)"
-
-                # If still huge, re-encode harder once
-                if [ "${size_kb}" -gt 520 ]; then
-                  convert "\( {out}" -quality 65 " \){out}"
-                  size_kb=\( (du -k " \){out}" | cut -f1)
-                  echo "Recompressed ${slug} → ${size_kb} KB"
-                fi
+              "$url" \
+              "$raw"
+            then
+              if to_jpg "$raw" "$out"; then
+                echo "OK ${slug} $(du -k "$out" | cut -f1)KB"
               else
-                echo "::warning::ImageMagick failed for ${slug}; keeping PNG if present"
+                echo "::warning::JPEG convert failed for ${slug}"
                 FAILED=$((FAILED + 1))
               fi
             else
-              echo "::warning::Screenshot failed for \( {slug} ( \){url})"
+              echo "::warning::Screenshot failed for ${slug}"
               FAILED=$((FAILED + 1))
             fi
             echo "::endgroup::"
           done
 
-          echo "Route failures (soft): ${FAILED}"
-          # Still publish whatever succeeded
+          echo "Soft failures: ${FAILED}"
           ls -la snapshots/out || true
+          # Do not exit non-zero here — publish whatever succeeded
 
-      - name: Fetch real Astronomy Picture of the Day (not a page screenshot)
+      - name: Fetch real APOD image (not UI screenshot)
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p snapshots/out
+          set -u
+          mkdir -p snapshots/raw snapshots/out
 
-          # Prefer Stellun's own APOD API/proxy if it exposes the image URL in HTML;
-          # fall back to NASA APOD API (DEMO_KEY is fine for low volume).
-          # Goal: apod.jpg = the actual picture of the day, not the UI chrome.
-
-          APOD_JSON="$(curl -fsSL --max-time 20 "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY" || true)"
-          if [ -z "${APOD_JSON}" ]; then
-            echo "::warning::NASA APOD API unavailable; skipping apod.jpg"
+          if ! APOD_JSON=$(curl -fsSL --max-time 25 "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY"); then
+            echo "::warning::NASA APOD API failed; skip apod.jpg"
             exit 0
           fi
 
-          MEDIA_TYPE="\( (echo " \){APOD_JSON}" | jq -r '.media_type // empty')"
-          IMG_URL="\( (echo " \){APOD_JSON}" | jq -r '.hdurl // .url // empty')"
+          MEDIA_TYPE=$(echo "$APOD_JSON" | jq -r '.media_type // empty')
+          IMG_URL=$(echo "$APOD_JSON" | jq -r '.hdurl // .url // empty')
 
-          if [ "\( {MEDIA_TYPE}" != "image" ] || [ -z " \){IMG_URL}" ]; then
-            echo "::warning::Today's APOD is not a still image (media_type=${MEDIA_TYPE}); skipping apod.jpg"
+          if [ "$MEDIA_TYPE" != "image" ] || [ -z "$IMG_URL" ]; then
+            echo "::warning::APOD is not a still image (media_type=${MEDIA_TYPE}); skip"
             exit 0
           fi
 
-          echo "APOD image: ${IMG_URL}"
-          curl -fsSL --max-time 60 -o snapshots/raw/apod-src.bin "${IMG_URL}"
-
-          convert snapshots/raw/apod-src.bin \
-            -resize 1200x630^ \
-            -gravity center \
-            -extent 1200x630 \
-            -strip \
-            -quality 78 \
-            snapshots/out/apod.jpg
-
-          size_kb=$(du -k snapshots/out/apod.jpg | cut -f1)
-          echo "Wrote snapshots/out/apod.jpg (${size_kb} KB)"
-
-          if [ "${size_kb}" -gt 520 ]; then
-            convert snapshots/out/apod.jpg -quality 65 snapshots/out/apod.jpg
-            echo "Recompressed apod.jpg → $(du -k snapshots/out/apod.jpg | cut -f1) KB"
+          echo "APOD URL: $IMG_URL"
+          if ! curl -fsSL --max-time 90 -o snapshots/raw/apod-src.bin "$IMG_URL"; then
+            echo "::warning::APOD image download failed; skip"
+            exit 0
           fi
 
-      - name: Publish rolling snapshot release
+          bin="convert"
+          command -v magick >/dev/null 2>&1 && bin="magick"
+          if [ "$bin" = "magick" ]; then
+            magick snapshots/raw/apod-src.bin -resize 1200x630^ -gravity center -extent 1200x630 -strip -quality 78 snapshots/out/apod.jpg
+          else
+            convert snapshots/raw/apod-src.bin -resize 1200x630^ -gravity center -extent 1200x630 -strip -quality 78 snapshots/out/apod.jpg
+          fi
+
+          kb=$(du -k snapshots/out/apod.jpg | cut -f1)
+          if [ "$kb" -gt 520 ]; then
+            if [ "$bin" = "magick" ]; then
+              magick snapshots/out/apod.jpg -quality 65 snapshots/out/apod.jpg
+            else
+              convert snapshots/out/apod.jpg -quality 65 snapshots/out/apod.jpg
+            fi
+          fi
+          echo "Wrote apod.jpg ($(du -k snapshots/out/apod.jpg | cut -f1) KB)"
+
+      - name: Publish release assets
         shell: bash
         run: |
           set -euo pipefail
-
-          count="$(find snapshots/out -type f -name '*.jpg' | wc -l | tr -d ' ')"
+          count=$(find snapshots/out -type f -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
+          echo "JPEG count: ${count}"
           if [ "${count}" -eq 0 ]; then
-            echo "::error::No JPEG snapshots produced"
+            echo "::error::No JPEGs produced — nothing to upload"
             exit 1
           fi
 
           if ! gh release view og-snapshots >/dev/null 2>&1; then
             gh release create og-snapshots \
               --title "Rolling social preview snapshots" \
-              --notes "Auto-refreshed 1200×630 JPEGs for STELLUN social previews. APOD asset is the real Picture of the Day (not a UI screenshot)." \
+              --notes "1200×630 JPEGs for STELLUN social previews. apod.jpg is the real Picture of the Day." \
               --prerelease
           fi
 
-          # Upload only final JPEGs; clobber previous assets with the same names
           gh release upload og-snapshots snapshots/out/*.jpg --clobber
-
-          echo "Uploaded ${count} assets to release og-snapshots"
+          echo "Uploaded ${count} files to og-snapshots"

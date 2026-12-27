@@ -22,92 +22,72 @@ jobs:
 
     steps:
       - name: Install Playwright Chromium
-        run: |
-          set -euo pipefail
-          npx --yes "playwright@${PLAYWRIGHT_VERSION}" install --with-deps chromium
+        run: npx --yes playwright@1.57.0 install --with-deps chromium
 
-      - name: Install ImageMagick, curl, jq
+      - name: Install ImageMagick curl jq
         run: |
-          set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq imagemagick curl jq
-          command -v convert
           convert -version | head -n 1
 
       - name: Capture pages and write JPEGs
         shell: bash
         run: |
-          set -u
           mkdir -p snapshots/raw snapshots/out
           FAILED=0
-          BASE="https://stellun.space"
 
+          # FULL URLs only — do not concatenate with variables
           routes=(
-            "home|/"
-            "about|/about"
-            "launches|/launches"
-            "sky|/sky"
-            "tracker|/tracker"
-            "satellite|/tracker/25544"
-            "weather|/weather"
-            "conditions|/conditions"
-            "neo|/neo"
-            "deepspace|/deepspace"
-            "mars|/mars"
-            "roman|/roman"
-            "flow|/flow"
-            "intelligence|/intelligence"
-            "reading-list|/academy?tab=resources"
-            "privacy|/privacy"
-            "terms|/terms"
-            "deepspace-sun|/deepspace/sun"
-            "deepspace-mercury|/deepspace/mercury"
-            "deepspace-venus|/deepspace/venus"
-            "deepspace-earth|/deepspace/earth"
-            "deepspace-mars|/deepspace/mars"
-            "deepspace-jupiter|/deepspace/jupiter"
-            "deepspace-saturn|/deepspace/saturn"
-            "deepspace-uranus|/deepspace/uranus"
-            "deepspace-neptune|/deepspace/neptune"
-            "deepspace-voyager1|/deepspace/voyager1"
-            "deepspace-voyager2|/deepspace/voyager2"
-            "deepspace-newhorizons|/deepspace/newhorizons"
-            "deepspace-parkersolarprobe|/deepspace/parkersolarprobe"
-            "deepspace-jwst|/deepspace/jwst"
-            "deepspace-roman|/deepspace/roman"
-            "deepspace-juno|/deepspace/juno"
+            "home|https://stellun.space/"
+            "about|https://stellun.space/about"
+            "launches|https://stellun.space/launches"
+            "sky|https://stellun.space/sky"
+            "tracker|https://stellun.space/tracker"
+            "satellite|https://stellun.space/tracker/25544"
+            "weather|https://stellun.space/weather"
+            "conditions|https://stellun.space/conditions"
+            "neo|https://stellun.space/neo"
+            "deepspace|https://stellun.space/deepspace"
+            "mars|https://stellun.space/mars"
+            "roman|https://stellun.space/roman"
+            "flow|https://stellun.space/flow"
+            "intelligence|https://stellun.space/intelligence"
+            "reading-list|https://stellun.space/academy?tab=resources"
+            "privacy|https://stellun.space/privacy"
+            "terms|https://stellun.space/terms"
+            "deepspace-sun|https://stellun.space/deepspace/sun"
+            "deepspace-mercury|https://stellun.space/deepspace/mercury"
+            "deepspace-venus|https://stellun.space/deepspace/venus"
+            "deepspace-earth|https://stellun.space/deepspace/earth"
+            "deepspace-mars|https://stellun.space/deepspace/mars"
+            "deepspace-jupiter|https://stellun.space/deepspace/jupiter"
+            "deepspace-saturn|https://stellun.space/deepspace/saturn"
+            "deepspace-uranus|https://stellun.space/deepspace/uranus"
+            "deepspace-neptune|https://stellun.space/deepspace/neptune"
+            "deepspace-voyager1|https://stellun.space/deepspace/voyager1"
+            "deepspace-voyager2|https://stellun.space/deepspace/voyager2"
+            "deepspace-newhorizons|https://stellun.space/deepspace/newhorizons"
+            "deepspace-parkersolarprobe|https://stellun.space/deepspace/parkersolarprobe"
+            "deepspace-jwst|https://stellun.space/deepspace/jwst"
+            "deepspace-roman|https://stellun.space/deepspace/roman"
+            "deepspace-juno|https://stellun.space/deepspace/juno"
           )
 
-          to_jpg() {
-            local src="$1"
-            local dst="$2"
-            convert "$src" -resize "1200x630^" -gravity center -extent 1200x630 -strip -quality 78 "$dst"
-            local kb
-            kb=$(du -k "$dst" | cut -f1)
-            if [ "$kb" -gt 520 ]; then
-              convert "$dst" -quality 65 "$dst"
-            fi
-          }
-
-          for route in "${routes[@]}"; do
-            slug="${route%%|*}"
-            path="${route#*|}"
-            # Hardcoded base — do not use env expansion here
-            url="\( {BASE} \){path}"
+          for entry in "${routes[@]}"; do
+            slug="${entry%%|*}"
+            url="${entry#*|}"
             raw="snapshots/raw/${slug}.png"
             out="snapshots/out/${slug}.jpg"
 
             echo "::group::${slug}"
             echo "URL ${url}"
 
-            if npx --yes "playwright@${PLAYWRIGHT_VERSION}" screenshot \
-              --browser=chromium \
-              --viewport-size=1200,630 \
-              --wait-for-timeout=8000 \
-              "${url}" \
-              "${raw}"
-            then
-              if to_jpg "\( {raw}" " \){out}"; then
+            if npx --yes playwright@1.57.0 screenshot --browser=chromium --viewport-size=1200,630 --wait-for-timeout=8000 "\( {url}" " \){raw}"; then
+              if convert "\( {raw}" -resize 1200x630^ -gravity center -extent 1200x630 -strip -quality 78 " \){out}"; then
+                kb="\( (du -k " \){out}" | cut -f1)"
+                if [ "${kb}" -gt 520 ]; then
+                  convert "\( {out}" -quality 65 " \){out}" || true
+                fi
                 echo "OK ${slug} \( (du -k " \){out}" | cut -f1)KB"
               else
                 echo "::warning::JPEG convert failed for ${slug}"
@@ -126,53 +106,40 @@ jobs:
       - name: Fetch real APOD image
         shell: bash
         run: |
-          set -u
           mkdir -p snapshots/raw snapshots/out
-
-          # Prefer no key issues: try DEMO_KEY, soft-skip on 503
-          if ! APOD_JSON=$(curl -fsSL --max-time 25 "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY"); then
-            echo "::warning::NASA APOD API unavailable (rate limit or 503); skip apod.jpg"
+          if ! APOD_JSON="$(curl -fsSL --max-time 25 https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY)"; then
+            echo "::warning::NASA APOD API unavailable; skip apod.jpg"
             exit 0
           fi
-
-          MEDIA_TYPE=$(echo "$APOD_JSON" | jq -r '.media_type // empty')
-          IMG_URL=$(echo "$APOD_JSON" | jq -r '.hdurl // .url // empty')
-
-          if [ "$MEDIA_TYPE" != "image" ] || [ -z "$IMG_URL" ]; then
+          MEDIA_TYPE="\( (echo " \){APOD_JSON}" | jq -r '.media_type // empty')"
+          IMG_URL="\( (echo " \){APOD_JSON}" | jq -r '.hdurl // .url // empty')"
+          if [ "\( {MEDIA_TYPE}" != "image" ] || [ -z " \){IMG_URL}" ]; then
             echo "::warning::APOD is not a still image; skip"
             exit 0
           fi
-
-          echo "APOD URL: $IMG_URL"
-          if ! curl -fsSL --max-time 90 -o snapshots/raw/apod-src.bin "$IMG_URL"; then
+          echo "APOD URL: ${IMG_URL}"
+          if ! curl -fsSL --max-time 90 -o snapshots/raw/apod-src.bin "${IMG_URL}"; then
             echo "::warning::APOD download failed; skip"
             exit 0
           fi
-
-          convert snapshots/raw/apod-src.bin -resize "1200x630^" -gravity center -extent 1200x630 -strip -quality 78 snapshots/out/apod.jpg
-          kb=$(du -k snapshots/out/apod.jpg | cut -f1)
-          if [ "$kb" -gt 520 ]; then
-            convert snapshots/out/apod.jpg -quality 65 snapshots/out/apod.jpg
+          convert snapshots/raw/apod-src.bin -resize 1200x630^ -gravity center -extent 1200x630 -strip -quality 78 snapshots/out/apod.jpg
+          kb="$(du -k snapshots/out/apod.jpg | cut -f1)"
+          if [ "${kb}" -gt 520 ]; then
+            convert snapshots/out/apod.jpg -quality 65 snapshots/out/apod.jpg || true
           fi
           echo "Wrote apod.jpg ($(du -k snapshots/out/apod.jpg | cut -f1) KB)"
 
       - name: Publish release assets
         shell: bash
         run: |
-          set -euo pipefail
-          count=$(find snapshots/out -type f -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
+          count="$(find snapshots/out -type f -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')"
           echo "JPEG count: ${count}"
           if [ "${count}" -eq 0 ]; then
             echo "::error::No JPEGs produced"
             exit 1
           fi
-
           if ! gh release view og-snapshots >/dev/null 2>&1; then
-            gh release create og-snapshots \
-              --title "Rolling social preview snapshots" \
-              --notes "1200x630 JPEGs for STELLUN social previews. apod.jpg is the real Picture of the Day when available." \
-              --prerelease
+            gh release create og-snapshots --title "Rolling social preview snapshots" --notes "1200x630 JPEGs for STELLUN social previews." --prerelease
           fi
-
           gh release upload og-snapshots snapshots/out/*.jpg --clobber
           echo "Uploaded ${count} files"
